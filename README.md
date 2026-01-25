@@ -1,6 +1,5 @@
 # esd-spring26_hiking-assistant
-
-
+Link drive: https://drive.google.com/drive/folders/1Mne5vWs6CDd8PMf2M55_dNxU_LB0XTjq?usp=drive_link
 
 ## Getting started
 
