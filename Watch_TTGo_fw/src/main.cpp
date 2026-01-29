@@ -22,6 +22,9 @@ volatile bool irqButton = false;
 bool sessionStored = false;
 bool sessionSent = false;
 
+uint32_t last = 0;
+uint32_t updateTimeout = 0;
+
 void initHikeWatch()
 {
     // LittleFS
@@ -52,7 +55,7 @@ void initHikeWatch()
 void sendDataBT(fs::FS &fs, const char * path)
 {
     /* Sends data via SerialBT */
-    File file = fs.open(path);
+    fs::File file = fs.open(path);
     if(!file || file.isDirectory()){
         Serial.println("- failed to open file for reading");
         return;

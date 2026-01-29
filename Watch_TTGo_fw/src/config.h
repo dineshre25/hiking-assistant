@@ -1,3 +1,6 @@
+#ifndef _CONFIG_H_
+#define _CONFIG_H_
+
 #include <Arduino.h>
 
 // => Hardware select
@@ -10,3 +13,5 @@
 #include <stdlib.h>
 #include <cmath>
 #include "utils.h"
+
+#endif //_CONFIG_H_

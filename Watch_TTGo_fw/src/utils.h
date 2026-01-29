@@ -1,3 +1,6 @@
+#ifndef _UTILS_H_
+#define _UTILS_H_
+
 #include "FS.h"
 #include <LITTLEFS.h>
 
@@ -16,3 +19,5 @@ void deleteFile(fs::FS &fs, const char * path);
 void writeFile2(fs::FS &fs, const char * path, const char * message);
 void deleteFile2(fs::FS &fs, const char * path);
 void testFileIO(fs::FS &fs, const char * path);
+
+#endif //_UTILS_H_
