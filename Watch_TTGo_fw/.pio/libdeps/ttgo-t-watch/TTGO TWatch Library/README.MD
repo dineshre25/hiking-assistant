@@ -5,24 +5,36 @@
 
 <h2 align = "left">⭐ News </h2>
 
-1. In order to be compatible with multiple versions of T-Watch, all examples include a `config.h` file. For the first use, you need to define the **T-Watch** model you use in the `config.h` file
-2. In the `config.h` file, you can also see similar definitions, such as **LILYGO_WATCH_LVGL**, **LILYGO_WATCH_HAS_MOTOR**, this type of definition, it will be responsible for opening the defined module function, all definitions Will be available here [View](./docs/defined_en.md)
-3. Most of the examples are only used as hardware function demonstrations. This library only completes some initialization work and some demonstrations. For more advanced gameplay, please see [TTGO.h](https://github.com/Xinyuan-LilyGO/TTGO_TWatch_Library/blob/master/src/TTGO.h), to understand how to initialize, after being familiar with it, you can completely leave this library for more advanced gameplay
+1. **T-Watch-S3** version is [here](https://github.com/Xinyuan-LilyGO/TTGO_TWatch_Library/tree/t-watch-s3)
+2. In order to be compatible with multiple versions of T-Watch, all examples include a `config.h` file. For the first use, you need to define the **T-Watch** model you use in the `config.h` file
+3. In the `config.h` file, you can also see similar definitions, such as **LILYGO_WATCH_LVGL**, **LILYGO_WATCH_HAS_MOTOR**, this type of definition, it will be responsible for opening the defined module function, all definitions Will be available here [View](./docs/defined_en.md)
+4. Most of the examples are only used as hardware function demonstrations. This library only completes some initialization work and some demonstrations. For more advanced gameplay, please see [TTGO.h](https://github.com/Xinyuan-LilyGO/TTGO_TWatch_Library/blob/master/src/TTGO.h), to understand how to initialize, after being familiar with it, you can completely leave this library for more advanced gameplay
 - About API, please check the source code
 - Example [description](docs/examples_en.md)
 - The latest factory firmware is made by [sharandac/My-TTGO-Watch](https://github.com/sharandac/My-TTGO-Watch)
 
-![screenshot](https://github.com/sharandac/My-TTGO-Watch/blob/master/images/screen1.png)
-![screenshot](https://github.com/sharandac/My-TTGO-Watch/blob/master/images/screen2.png)
-![screenshot](https://github.com/sharandac/My-TTGO-Watch/blob/master/images/screen3.png)
-![screenshot](https://github.com/sharandac/My-TTGO-Watch/blob/master/images/screen4.png)
-![screenshot](https://github.com/sharandac/My-TTGO-Watch/blob/master/images/screen5.png)
-![screenshot](https://github.com/sharandac/My-TTGO-Watch/blob/master/images/screen6.png)
-![screenshot](https://github.com/sharandac/My-TTGO-Watch/blob/master/images/screen7.png)
-![screenshot](https://github.com/sharandac/My-TTGO-Watch/blob/master/images/screen8.png)
-![screenshot](https://github.com/sharandac/My-TTGO-Watch/blob/master/images/screen9.png)
-![screenshot](https://github.com/sharandac/My-TTGO-Watch/blob/master/images/screen10.png)
+![sharandac/My-TTGO-Watch](https://github.com/sharandac/My-TTGO-Watch/blob/master/images/screen1.png)
+![sharandac/My-TTGO-Watch](https://github.com/sharandac/My-TTGO-Watch/blob/master/images/screen2.png)
+![sharandac/My-TTGO-Watch](https://github.com/sharandac/My-TTGO-Watch/blob/master/images/screen3.png)
+![sharandac/My-TTGO-Watch](https://github.com/sharandac/My-TTGO-Watch/blob/master/images/screen4.png)
+![sharandac/My-TTGO-Watch](https://github.com/sharandac/My-TTGO-Watch/blob/master/images/screen5.png)
+![sharandac/My-TTGO-Watch](https://github.com/sharandac/My-TTGO-Watch/blob/master/images/screen6.png)
+![sharandac/My-TTGO-Watch](https://github.com/sharandac/My-TTGO-Watch/blob/master/images/screen7.png)
+![sharandac/My-TTGO-Watch](https://github.com/sharandac/My-TTGO-Watch/blob/master/images/screen8.png)
+![sharandac/My-TTGO-Watch](https://github.com/sharandac/My-TTGO-Watch/blob/master/images/screen9.png)
+![sharandac/My-TTGO-Watch](https://github.com/sharandac/My-TTGO-Watch/blob/master/images/screen10.png)
 
+- Demonstration effect of T-Watch2020-V3 from lunokjod
+
+![lunokjod/watch](https://github.com/lunokjod/watch/blob/devel/doc/watchface0.png)
+![lunokjod/watch](https://github.com/lunokjod/watch/blob/devel/doc/day_watchface0.png)
+![lunokjod/watch](https://github.com/lunokjod/watch/blob/devel/doc/playground0.png)
+![lunokjod/watch](https://github.com/lunokjod/watch/blob/devel/doc/playground3.png)
+![lunokjod/watch](https://github.com/lunokjod/watch/blob/devel/doc/settime.png)
+![lunokjod/watch](https://github.com/lunokjod/watch/blob/devel/doc/battery.png)
+![lunokjod/watch](https://github.com/lunokjod/watch/blob/devel/doc/ble_upload.png)
+![lunokjod/watch](https://github.com/lunokjod/watch/blob/devel/doc/mainmenu_provisioning.png)
+![lunokjod/watch](https://github.com/lunokjod/watch/blob/devel/doc/provisioning.png)
 
 
 <h2 align = "left">🚀 Characteristics</h2>
@@ -30,7 +42,7 @@
 1. The library already contains all the hardware drivers for `T-Watch`
 2. Using **TFT_eSPI** as the display driver, you can directly call **TFT_eSPI** through the construction object.
 3. Using **lvgl v7.7.2** as the display graphics framework, the driver method has been implemented, you only need to call lvgl api according to your own needs.
-4. For the use of lvgl please refer to **[lvgl docs](https://docs.lvgl.io/v7/en/html/)**
+4. For the use of lvgl please refer to **[lvgl docs](https://docs.lvgl.io/master/)**
 
 
 <h2 align = "left">🔷 Install</h2>
@@ -51,6 +63,17 @@
     + [Instructions for Debian/Ubuntu Linux](docs/arduino-ide/debian_ubuntu.md)
     + [Instructions for Fedora](docs/arduino-ide/fedora.md)
     + [Instructions for openSUSE](docs/arduino-ide/opensuse.md)
+- Please note that this library currently only supports **esp core 3.0** and below. It is recommended to use **esp core 2.0.14**
+  ![](./images/arduino.jpg)
+
+
+<h2 align = "left">🔷 FAQ</h2>
+
+- The following code is reported as an error when uploading. Please change the default upload baud rate in ArduinoIDE from '20000' to '921600'.
+  ```
+  A fatal error occurred: Failed to write to target RAM(result was 01070000)
+  ```
+- This error may also occur on MacOS if using a poorly compatible USB to serial driver.  The driver at [wch.cn](https://www.wch.cn/downloads/CH34XSER_MAC_ZIP.html) is a better match.  The webpage is in Chinese but the driver is digitally signed for security.
 
 <h2 align = "left">🔶 How to find the sample program</h2>
 
@@ -256,7 +279,7 @@
 <!-- 2020 V2 -->
 <td align="center">❌</a></td>
 <!-- 2020 V3 -->
-<td align="center"><a href="https://github.com/Xinyuan-LilyGO/LilyGo-HAL/tree/master/BMA423">SPM1423HM4H</a></td>
+<td align="center"><a href="https://github.com/Xinyuan-LilyGO/LilyGo-HAL/tree/master/MICROPHONE">SPM1423HM4H</a></td>
 <!-- TBLOCK -->
 <td align="center">[1]</a></td>
 <!-- LILYPI -->
@@ -336,6 +359,7 @@
 
  <h2 align = "left">🔶 More interesting projects</h2>
 
+- [lunokjod/watch](https://github.com/lunokjod/watch)
 - [Micropython-twatch2020](https://y0no.fr/posts/micropython-ttgo-twatch2020/)
 - [sharandac/My-TTGO-Watch](https://github.com/sharandac/My-TTGO-Watch)
 - [lyusupov/Flight Recorder](https://github.com/lyusupov/SoftRF/wiki/Flight-Recorder)
