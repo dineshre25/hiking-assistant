@@ -12,10 +12,15 @@ BluetoothSerial SerialBT;
 TTGOClass *watch;
 TFT_eSPI *tft;
 BMA *sensor;
+SemaphoreHandle_t xGuiSemaphore;
+
+// FSM states
+enum SystemState { LOW_POWER, ACTIVITY_MODE, PAUSED, SYNCING }; // to complete
+volatile SystemState state = LOW_POWER;
+
 
 uint32_t sessionId = 30;
 
-volatile uint8_t state;
 volatile bool irqBMA = false;
 volatile bool irqButton = false;
 
@@ -130,13 +135,15 @@ void setup()
     
     initHikeWatch();
 
-    state = 1;
+    state = LOW_POWER;
 
     SerialBT.begin("Hiking Watch");
 }
 
 void loop()
 {
+    vTaskDelay(pdMS_TO_TICKS(1000));
+    // implement the FSM seperately using RTOS tasks and queues, this is just a sketch of the main loop
     switch (state)
     {
     case 1:
