@@ -1,6 +1,9 @@
 # esd-spring26_hiking-assistant
 Link drive: https://drive.google.com/drive/folders/1Mne5vWs6CDd8PMf2M55_dNxU_LB0XTjq?usp=drive_link
 
+# Build Issue 
+Clone the project into a folder directly on the C: drive (e.g., C:\projects\) to avoid reaching the Windows path length limit during compilation.
+
 ## Getting started
 
 To make it easy for you to get started with GitLab, here's a list of recommended next steps.
