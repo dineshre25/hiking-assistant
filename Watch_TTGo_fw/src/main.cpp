@@ -1,31 +1,28 @@
 #include "config.h"
+#include "WatchObj.h"
+#include "Session.h"
+#include "gps.h"
 
 // Check if Bluetooth configs are enabled
 #if !defined(CONFIG_BT_ENABLED) || !defined(CONFIG_BLUEDROID_ENABLED)
 #error Bluetooth is not enabled! Please run `make menuconfig` to and enable it
 #endif
 
-// Bluetooth Serial object
-BluetoothSerial SerialBT;
-
-// Watch objects
-TTGOClass *watch;
-TFT_eSPI *tft;
-BMA *sensor;
-SemaphoreHandle_t xGuiSemaphore;
-
 // FSM states
-enum SystemState { LOW_POWER, ACTIVITY_MODE, PAUSED, SYNCING }; // to complete
-volatile SystemState state = LOW_POWER;
+enum SystemState { IDLE, ACTIVITY, PAUSED, SYNCING }; // to complete
+volatile SystemState state = IDLE;
+SystemState lastState = (SystemState)-1;
 
-
-uint32_t sessionId = 30;
+// Queue
+QueueHandle_t xSensorQueue;
 
 volatile bool irqBMA = false;
 volatile bool irqButton = false;
 
 bool sessionStored = false;
 bool sessionSent = false;
+
+Session current_session;
 
 uint32_t last = 0;
 uint32_t updateTimeout = 0;
@@ -39,10 +36,24 @@ void initHikeWatch()
     }
 
     // Stepcounter
+    Acfg cfg;
+    cfg.odr = BMA4_OUTPUT_DATA_RATE_100HZ;
+    cfg.range = BMA4_ACCEL_RANGE_2G;
+    cfg.bandwidth = BMA4_ACCEL_NORMAL_AVG4;
+    cfg.perf_mode = BMA4_CONTINUOUS_MODE;
+    
     // Configure IMU
+    sensor->accelConfig(cfg);    
     // Enable BMA423 step count feature
+    sensor->enableFeature(BMA423_STEP_CNTR, true);
     // Reset steps
+    sensor->resetStepCounter();
+    sensor->enableAccel();
+    sensor->disableAccel();
     // Turn on step interrupt
+
+    //RTC
+    watch->rtc->setDateTime(2026, 3, 14, 15, 0, 53);
 
     // Side button
     pinMode(AXP202_INT, INPUT_PULLUP);
@@ -80,18 +91,15 @@ void sendSessionBT()
     watch->tft->drawString("to Hub", 80, 110);
 
     // Sending session id
-    sendDataBT(LITTLEFS, "/id.txt");
+    sendDataBT(LITTLEFS, current_session.gpsfile.c_str());
     SerialBT.write(';');
     // Sending steps
-    sendDataBT(LITTLEFS, "/steps.txt");
+    sendDataBT(LITTLEFS, current_session.stepfile.c_str());
     SerialBT.write(';');
-    // Sending distance
-    sendDataBT(LITTLEFS, "/distance.txt");
-    SerialBT.write(';');
+   
     // Send connection termination char
     SerialBT.write('\n');
 }
-
 
 void saveIdToFile(uint16_t id)
 {
@@ -122,6 +130,46 @@ void deleteSession()
     deleteFile(LITTLEFS, "/coord.txt");
 }
 
+
+void vSensorTask(void *pvParameters){
+    const TickType_t xFrequency = pdMS_TO_TICKS(5000); // 5 seconds
+    TickType_t xLastWakeTime = xTaskGetTickCount();
+    sensor->enableAccel();
+    sensor->resetStepCounter();
+
+    for(;;){
+        vTaskDelayUntil(&xLastWakeTime, xFrequency);
+
+        // GPS data
+        float lat=0.0;
+        float lon=0.0;
+        char timeStr[25];
+        strlcpy(timeStr, watch->rtc->formatDateTime(), sizeof(timeStr));
+
+        // Get GPS data
+        while (GNSS->available()) {
+            int r = GNSS->read();
+            gps->encode(r); // Parse the NMEA sentences
+        }
+
+        if (gps->location.isValid()) {
+            lat = gps->location.lat();
+            lon = gps->location.lng();
+
+            if (gps->date.isValid() && gps->time.isValid()) {
+                snprintf(timeStr, sizeof(timeStr), "%04d-%02d-%02d %02d:%02d:%02d",
+                         gps->date.year(), gps->date.month(), gps->date.day(),
+                         gps->time.hour(), gps->time.minute(), gps->time.second());
+            }
+        }          
+
+        current_session.update_session(lat,lon,timeStr,sensor->getCounter());
+
+        if (xQueueSend(xSensorQueue, &current_session, 0) != pdPASS) {
+            Serial.println("Queue Full: Data point dropped!");
+        }
+    }
+}
 void setup()
 {
     Serial.begin(115200);
@@ -134,8 +182,12 @@ void setup()
     sensor = watch->bma;
     
     initHikeWatch();
+    init_gps();
 
-    state = LOW_POWER;
+    //Init queue
+    xSensorQueue = xQueueCreate(10, sizeof(Session));
+
+    state = IDLE;
 
     SerialBT.begin("Hiking Watch");
 }
