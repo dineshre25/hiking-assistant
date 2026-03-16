@@ -2,7 +2,7 @@
 #define _GPS_H_
 
 #include "config.h"
-#include "WatchObj.h"
+
 
 bool Quectel_L76X_Probe()
 {

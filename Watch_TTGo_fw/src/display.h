@@ -2,7 +2,7 @@
 #define _DISPLAY_H_
 
 #include "config.h"
-#include "WatchObj.h"
+
 
 void drawStartButton() {
     tft->fillRect(40, 160, 160, 50, TFT_GREEN); // Draw a rectangle
@@ -10,7 +10,7 @@ void drawStartButton() {
     tft->drawString("START HIKE", 60, 175, 2); // Label the button
 }
 
-void handleTouchButtons() {
+void handleTouchButtons(SystemState state) {
     int16_t x, y;
     if (watch->getTouch(x, y)) { // Returns true if screen is touched
         // If state is IDLE, check the "START" button area

@@ -13,15 +13,14 @@ public:
     float lat;
     float lon;
     char timestamp[25];
-    uint32_t step_count;
     
     
     Session():id(current_id){
-        gpsfile="/id."+String(id)+"gps.json";
-        stepfile="/id."+String(id)+"step.json";
+        gpsfile="/id."+String(id)+"_gps.json";
+        stepfile="/id."+String(id)+"_step.json";
     }
-    Session(float l, float ln, uint32_t s, const char* ts) 
-        : id(current_id), lat(l), lon(ln), step_count(s) {
+    Session(float l, float ln, const char* ts) 
+        : id(current_id), lat(l), lon(ln){
         strlcpy(timestamp, ts, sizeof(timestamp));
     }
     ~Session()=default;
@@ -32,8 +31,8 @@ public:
         writeFile(LITTLEFS, stepfile.c_str(), "{");
     }
 
-    void update_session(float lat, float lon, char timestamp[25], uint32_t step){
-        lat=lat; lon=lon; timestamp=timestamp; step_count=step;
+    void update_session(float lat, float lon, char timestamp[25]){
+        lat=lat; lon=lon; timestamp=timestamp;
     }
     
 

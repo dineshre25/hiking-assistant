@@ -1,7 +1,9 @@
 #include "config.h"
-#include "WatchObj.h"
 #include "Session.h"
 #include "gps.h"
+
+// Initialize static member of session
+uint32_t Session::current_id = 0;
 
 // Check if Bluetooth configs are enabled
 #if !defined(CONFIG_BT_ENABLED) || !defined(CONFIG_BLUEDROID_ENABLED)
@@ -9,14 +11,23 @@
 #endif
 
 // FSM states
-enum SystemState { IDLE, ACTIVITY, PAUSED, SYNCING }; // to complete
 volatile SystemState state = IDLE;
 SystemState lastState = (SystemState)-1;
 
 // Queue
-QueueHandle_t xSensorQueue;
+QueueHandle_t xGPSQueue;
 
-volatile bool irqBMA = false;
+// Step count
+volatile uint32_t step;
+volatile bool step_irq=false;
+
+//Hikking Duration
+uint32_t totalActiveMillis = 0;
+uint32_t lastResumeTime = 0;
+//for pauses : 
+//totalActiveMillis += (millis() - lastResumeTime);
+
+
 volatile bool irqButton = false;
 
 bool sessionStored = false;
@@ -51,6 +62,12 @@ void initHikeWatch()
     sensor->enableAccel();
     sensor->disableAccel();
     // Turn on step interrupt
+    pinMode(BMA423_INT1, INPUT);
+    attachInterrupt(BMA423_INT1, [] {
+        // Set interrupt to set irq value to 1
+        step_irq = true;
+    }, RISING); 
+    sensor->enableStepCountInterrupt();
 
     //RTC
     watch->rtc->setDateTime(2026, 3, 14, 15, 0, 53);
@@ -130,13 +147,32 @@ void deleteSession()
     deleteFile(LITTLEFS, "/coord.txt");
 }
 
-
-void vSensorTask(void *pvParameters){
+void vStepTask(void *pvParameters){
     const TickType_t xFrequency = pdMS_TO_TICKS(5000); // 5 seconds
     TickType_t xLastWakeTime = xTaskGetTickCount();
     sensor->enableAccel();
     sensor->resetStepCounter();
+    for(;;){
+        vTaskDelayUntil(&xLastWakeTime, xFrequency);
+        //read step count
+        if (step_irq) {
+            step_irq = false;
+            bool  rlst;
+            do {
+                // Read the BMA423 interrupt status,
+                // need to wait for it to return to true before continuing
+                rlst =  sensor->readInterrupt();
+            } while (!rlst);
+            if (sensor->isStepCounter()) step=sensor->getCounter();        
+        }
+    }
+}
 
+void vGPSTask(void *pvParameters){
+    const TickType_t xFrequency = pdMS_TO_TICKS(5000); // 5 seconds
+    TickType_t xLastWakeTime = xTaskGetTickCount();
+    lastResumeTime = millis();
+    
     for(;;){
         vTaskDelayUntil(&xLastWakeTime, xFrequency);
 
@@ -163,13 +199,40 @@ void vSensorTask(void *pvParameters){
             }
         }          
 
-        current_session.update_session(lat,lon,timeStr,sensor->getCounter());
-
-        if (xQueueSend(xSensorQueue, &current_session, 0) != pdPASS) {
+        current_session.update_session(lat,lon,timeStr);
+        if (xQueueSend(xGPSQueue, &current_session, 0) != pdPASS) {
             Serial.println("Queue Full: Data point dropped!");
         }
     }
 }
+
+void vStorageTask(void *pvParameters) {
+    Session dataPoint;
+    char buffer[256];
+
+    for (;;) {
+        // Blocks until data arrives
+        if (xQueueReceive(xGPSQueue, &dataPoint, portMAX_DELAY) == pdPASS) {
+            
+            // 1. Save Coordinates to the JSON array file
+            String gpsPath = dataPoint.gpsfile;
+            snprintf(buffer, sizeof(buffer), 
+                     "  {\"lat\": %.6f, \"lon\": %.6f, \"timestamp\": \"%s\"},\n", 
+                     dataPoint.lat, dataPoint.lon, dataPoint.timestamp);
+            appendFile(LITTLEFS, gpsPath.c_str(), buffer); //
+
+            // 2. Update the Metadata file with latest total steps
+            // We overwrite this file so it always has the latest total
+            String stepPath = dataPoint.stepfile;
+            char metaBuffer[128];
+            snprintf(metaBuffer, sizeof(metaBuffer), 
+                     "{\"session_id\": %u, \"total_steps\": %u, \"active_ms\": %u}", 
+                     dataPoint.id, step, totalActiveMillis);
+            writeFile(LITTLEFS, stepPath.c_str(), metaBuffer);
+        }
+    }
+}
+
 void setup()
 {
     Serial.begin(115200);
@@ -185,8 +248,8 @@ void setup()
     init_gps();
 
     //Init queue
-    xSensorQueue = xQueueCreate(10, sizeof(Session));
-
+    xGPSQueue = xQueueCreate(10, sizeof(Session));
+    
     state = IDLE;
 
     SerialBT.begin("Hiking Watch");
@@ -198,7 +261,7 @@ void loop()
     // implement the FSM seperately using RTOS tasks and queues, this is just a sketch of the main loop
     switch (state)
     {
-    case 1:
+    case IDLE:
     {
         /* Initial stage */
         //Basic interface
@@ -270,9 +333,9 @@ void loop()
             if (irqButton) {
                 irqButton = false;
                 watch->power->readIRQ();
-                if (state == 1)
+                if (state == START_HIK)
                 {
-                    state = 2;
+                    state = STOP_HIK;
                 }
                 watch->power->clearIRQ();
             }
@@ -289,16 +352,47 @@ void loop()
         }
         break;
     }
-    case 2:
+    case START_HIK:
     {
         /* Hiking session initalisation */
+        //initsensor();
+        xTaskCreatePinnedToCore(
+            vGPSTask,               // Function name
+            "GPSTask",              // Name for debugging
+            4096,                   // Stack size (bytes)
+            NULL,                   // Parameter to pass
+            3,                      // Priority (higher = more urgent)
+            &xGPSTaskHandle,     // Pointer to the handle
+            1                       // Core ID (0 or 1)
+        );
+        xTaskCreatePinnedToCore(vStepTask, "StepTask", 4096, NULL, 3, &xStepTaskHandle, 1);
+        xTaskCreatePinnedToCore(vStorageTask, "StorageTask", 4096, NULL, 3, &xStorageTaskHandle, 0);
+
+        while(1){
+            if(irqButton) {  //for Example
+                if (xGPSTaskHandle != NULL) {
+                    vTaskDelete(xGPSTaskHandle); // Kill the task
+                    xGPSTaskHandle = NULL;       // Reset handle to prevent accidental reuse
+                }
+                if (xStepTaskHandle != NULL) {
+                    vTaskDelete(xStepTaskHandle); // Kill the task
+                    xStepTaskHandle = NULL;       // Reset handle to prevent accidental reuse
+                }
+                if (xStorageTaskHandle != NULL) {
+                    vTaskDelete(xStorageTaskHandle); // Kill the task
+                    xStorageTaskHandle = NULL;       // Reset handle to prevent accidental reuse
+                }
+                //stop_sensors();
+                state=STOP_HIK;
+                break;
+            }
+        }
         
-        state = 3;
-        break;
     }
-    case 3:
+    case PAUSED_HIK:
     {
         /* Hiking session ongoing */
+        //USE vTaskSuspend and vTaskResume
 
         watch->tft->fillRect(0, 0, 240, 240, TFT_BLACK);
         watch->tft->drawString("Starting hike", 45, 100);
@@ -316,11 +410,11 @@ void loop()
 
         //reset step-counter
     }
-    case 4:
+    case STOP_HIK:
     {
         //Save hiking session data
         delay(1000);
-        state = 1;  
+          
         break;
     }
     default:

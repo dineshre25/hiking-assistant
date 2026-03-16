@@ -14,4 +14,26 @@
 #include <cmath>
 #include "utils.h"
 
+// Bluetooth Serial object
+BluetoothSerial SerialBT;
+
+// Watch objects
+TTGOClass *watch;
+TFT_eSPI *tft;
+BMA *sensor;
+SemaphoreHandle_t xGuiSemaphore;
+
+//GPS
+TinyGPSPlus *gps = nullptr;
+HardwareSerial *GNSS = NULL;
+
+//FSM state
+enum SystemState { IDLE, START_HIK, PAUSED_HIK ,STOP_HIK, SYNCING }; // to complete
+
+// Tasks
+TaskHandle_t xGPSTaskHandle = NULL;
+TaskHandle_t xStepTaskHandle = NULL;
+TaskHandle_t xStorageTaskHandle = NULL;
+
+
 #endif //_CONFIG_H_
