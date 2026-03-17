@@ -4,6 +4,7 @@ import sqlite3
 import hike
 import db
 import bt
+# import bt_json as bt            # use json file format
 
 hubdb = db.HubDatabase()
 hubbt = bt.HubBluetooth()

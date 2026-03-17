@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style> #map { height: 500px; } </style>
+</head>
+<body>
+    <h2>Session {{ session.id }} Route</h2>
+
+    <div id="map"></div>
+
+    <script>
+        // pass coords from Flask into JavaScript
+        const coords = {{ coords | tojson }};
+
+        const map = L.map('map').setView(coords[0], 15);  // center on first point
+
+        // load map tiles (free, no API key)
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap'
+        }).addTo(map);
+
+        // draw the breadcrumb trail as a line
+        L.polyline(coords, {color: 'blue', weight: 3}).addTo(map);
+
+        // mark start and end points
+        L.marker(coords[0]).addTo(map).bindPopup('Start');
+        L.marker(coords[coords.length - 1]).addTo(map).bindPopup('End');
+    </script>
+</body>
+</html>

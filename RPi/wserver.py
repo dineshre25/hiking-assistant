@@ -31,6 +31,17 @@ def delete_session(id):
     hdb.delete(id)
     print(f'DELETED SESSION WITH ID: {id}')
     return Response(status=202)
+    
+@app.route('/sessions/<id>/map')
+def get_session_map(id):
+    session = hdb.get_session(id)
+    coords = hdb.get_route_points(id)  # new db method needed
+    return render_template('map.html', session=session, coords=coords)
+    
+@app.route('/sessions/<id>/coords')  # this is what the JavaScript fetch() calls
+def get_session_coords(id):
+    coords = hdb.get_route_points(id)
+    return jsonify([list(row) for row in coords])
 
 if __name__ == "__main__":
     app.run('0.0.0.0', debug=True)

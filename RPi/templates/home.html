@@ -1,0 +1,125 @@
+<!doctype html>
+<html>
+<head>
+    <title>Hiking Sessions</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .dashboard { display: flex; gap: 20px; }
+        .session-table { flex: 1; }
+        .map-panel { flex: 1; }
+        #map { height: 500px; width: 100%; border: 1px solid #ccc; }
+        table { border-collapse: collapse; width: 100%; }
+        th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+        th { background-color: #f2f2f2; }
+        .view-btn {
+            cursor: pointer; color: blue;
+            text-decoration: underline;
+            background: none; border: none; padding: 0;
+        }
+        #map-title { font-weight: bold; margin-bottom: 8px; }
+    </style>
+</head>
+<body>
+    <h1>Hiking Sessions</h1>
+
+    <div class="dashboard">
+
+        <!-- LEFT: session table -->
+        <div class="session-table">
+            <table>
+                <tr>
+                    <th>ID</th>
+                    <th>Start Time</th>  <!-- new -->
+                    <th>Stop Time</th>   <!-- new -->
+                    <th>Km</th>
+                    <th>Steps</th>
+                    <th>Kcal</th>
+                    <th>Map</th>
+                    <th>Delete</th>
+                </tr>
+                {% for s in sessions %}
+                <tr>
+                    <td>{{ s.id }}</td>
+                    <td>{{ s.start_time if s.start_time else '—' }}</td>  <!-- new -->
+                    <td>{{ s.stop_time if s.stop_time else '—' }}</td>    <!-- new -->
+                    <td>{{ s.km }}</td>
+                    <td>{{ s.steps }}</td>
+                    <td>{{ "%.2f"|format(s.kcal) }}</td>
+                    <td>
+                        <button class="view-btn" onclick="loadMap({{ s.id }})">
+                            View Map
+                        </button>
+                    </td>
+                    <td>
+					<button class="view-btn" style="color: red;" onclick="deleteSession({{ s.id }}, this)">
+					Delete
+					</button>
+					</td>
+                </tr>
+                {% endfor %}
+            </table>
+        </div>
+
+        <!-- RIGHT: map panel -->
+        <div class="map-panel">
+            <div id="map-title">Select a session to view its route</div>
+            <div id="map"></div>
+        </div>
+
+    </div>
+
+    <script>
+        const map = L.map('map').setView([64.83, 24.83], 10);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap'
+        }).addTo(map);
+
+        let currentLine = null;
+        let currentMarkers = [];
+
+        function loadMap(sessionId) {
+            fetch(`/sessions/${sessionId}/coords`)
+                .then(r => r.json())
+                .then(coords => {
+                    if (currentLine) map.removeLayer(currentLine);
+                    currentMarkers.forEach(m => map.removeLayer(m));
+                    currentMarkers = [];
+
+                    if (coords.length === 0) {
+                        document.getElementById('map-title').innerText = `Session ${sessionId} — no GPS data`;
+                        return;
+                    }
+
+                    currentLine = L.polyline(coords, {color: 'blue', weight: 3}).addTo(map);
+                    const startMarker = L.marker(coords[0]).addTo(map).bindPopup('Start');
+                    const endMarker   = L.marker(coords[coords.length - 1]).addTo(map).bindPopup('End');
+                    currentMarkers.push(startMarker, endMarker);
+                    map.fitBounds(currentLine.getBounds());
+
+                    document.getElementById('map-title').innerText = `Session ${sessionId} Route`;
+                });
+        }
+        
+        function deleteSession(sessionId, btn) {
+			if (!confirm(`Delete session ${sessionId}?`)) return;
+
+			fetch(`/sessions/${sessionId}/delete`)
+				.then(r => {
+					if (r.status === 202) {
+						// remove the row from the table without reloading
+						btn.closest('tr').remove();
+
+						// if the map was showing this session, clear it
+						document.getElementById('map-title').innerText = 'Select a session to view its route';
+						if (currentLine) { map.removeLayer(currentLine); currentLine = null; }
+						currentMarkers.forEach(m => map.removeLayer(m));
+						currentMarkers = [];
+					}
+        });
+}
+    </script>
+
+</body>
+</html>

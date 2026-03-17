@@ -151,6 +151,6 @@ class HubBluetooth:
             return float(sc[0]), float(sc[1])
 
         if len(parts) > 3:
-            hs.coords = map(cvt_coord, parts[3:])
-
+            #hs.coords = map(cvt_coord, parts[3:])
+            hs.coords = list(map(cvt_coord, parts[3:]))
         return hs
