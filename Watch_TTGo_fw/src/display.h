@@ -10,20 +10,50 @@ void drawStartButton() {
     tft->drawString("START HIKE", 60, 175, 2); // Label the button
 }
 
-void handleTouchButtons(SystemState state) {
+void drawActivityGUI() {
+    watch->tft->fillScreen(TFT_BLACK);
+    
+    // Draw PAUSE Button (Yellow) - Left Side
+    watch->tft->fillRect(20, 180, 90, 50, TFT_YELLOW); 
+    watch->tft->setTextColor(TFT_BLACK);
+    watch->tft->drawString("PAUSE", 35, 195, 2);
+
+    // Draw STOP Button (Red) - Right Side
+    watch->tft->fillRect(130, 180, 90, 50, TFT_RED); 
+    watch->tft->setTextColor(TFT_WHITE);
+    watch->tft->drawString("STOP", 155, 195, 2);
+
+    // Static Labels for Data
+    watch->tft->setTextColor(TFT_WHITE, TFT_BLACK);
+    watch->tft->drawString("ACTIVITY", 10, 10, 4);
+}
+
+void drawPausedGUI() {
+    // Draw Paused Interface
+    watch->tft->fillScreen(TFT_BLACK);
+    watch->tft->setTextColor(TFT_YELLOW);
+    watch->tft->drawString("PAUSED", 70, 80, 4);
+            
+    // Draw a "RESUME" button
+    watch->tft->fillRect(40, 160, 160, 50, TFT_GREEN); 
+    watch->tft->setTextColor(TFT_BLACK);
+    watch->tft->drawString("RESUME", 85, 175, 2);
+}
+
+void handleTouchButtons(SystemState &state) {
     int16_t x, y;
     if (watch->getTouch(x, y)) { // Returns true if screen is touched
         // If state is IDLE, check the "START" button area
         if (state == IDLE) {
             if (x >= 40 && x <= 200 && y >= 160 && y <= 210) {
-                state = ACTIVITY; // SWITCH STATE
+                state = START_HIK; // SWITCH STATE
                 Serial.println("State Changed to ACTIVITY via Touch");
             }
         }
         // If state is ACTIVITY, you could check for a "STOP" button area
-        else if (state == ACTIVITY) {
+        else if (state == START_HIK) {
             if (x >= 40 && x <= 200 && y >= 160 && y <= 210) {
-                state = IDLE; // SWITCH STATE
+                state = STOP_HIK; // SWITCH STATE
                 Serial.println("State Changed to IDLE via Touch");
             }
         }

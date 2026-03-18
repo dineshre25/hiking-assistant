@@ -1,6 +1,10 @@
 #include "config.h"
 #include "Session.h"
 #include "gps.h"
+#include "display.h"
+#include "task.h"
+
+
 
 // Initialize static member of session
 uint32_t Session::current_id = 0;
@@ -24,6 +28,7 @@ volatile bool step_irq=false;
 //Hikking Duration
 uint32_t totalActiveMillis = 0;
 uint32_t lastResumeTime = 0;
+uint32_t lastDisplayUpdate ;
 //for pauses : 
 //totalActiveMillis += (millis() - lastResumeTime);
 
@@ -81,6 +86,9 @@ void initHikeWatch()
     //!Clear IRQ unprocessed first
     watch->power->enableIRQ(AXP202_PEK_SHORTPRESS_IRQ, true);
     watch->power->clearIRQ();
+
+    //touch panel
+    pinMode(TOUCH_INT, INPUT);
 
     return;
 }
@@ -211,6 +219,7 @@ void vStorageTask(void *pvParameters) {
     char buffer[256];
 
     for (;;) {
+        vTaskDelay(pdMS_TO_TICKS(200)); // delay 200ms
         // Blocks until data arrives
         if (xQueueReceive(xGPSQueue, &dataPoint, portMAX_DELAY) == pdPASS) {
             
@@ -247,6 +256,10 @@ void setup()
     initHikeWatch();
     init_gps();
 
+    //PCT and time 
+    xTFTMutex = xSemaphoreCreateMutex();
+    xTaskCreatePinnedToCore(vStatusTask, "StatusBar", 2048, NULL, 1, NULL, 1);
+
     //Init queue
     xGPSQueue = xQueueCreate(10, sizeof(Session));
     
@@ -265,161 +278,150 @@ void loop()
     {
         /* Initial stage */
         //Basic interface
-        watch->tft->fillScreen(TFT_BLACK);
-        watch->tft->setTextFont(4);
-        watch->tft->setTextColor(TFT_WHITE, TFT_BLACK);
-        watch->tft->drawString("Hiking Watch",  45, 25, 4);
-        watch->tft->drawString("Press button", 50, 80);
-        watch->tft->drawString("to start session", 40, 110);
-
-        bool exitSync = false;
-
-        //Bluetooth discovery
-        while (1)
-        {
-            /* Bluetooth sync */
-            if (SerialBT.available())
-            {
-                char incomingChar = SerialBT.read();
-                if (incomingChar == 'c' and sessionStored and not sessionSent)
-                {
-                    sendSessionBT();
-                    sessionSent = true;
-                }
-
-                if (sessionSent && sessionStored) {
-                    // Update timeout before blocking while
-                    updateTimeout = 0;
-                    last = millis();
-                    while(1)
-                    {
-                        updateTimeout = millis();
-
-                        if (SerialBT.available())
-                            incomingChar = SerialBT.read();
-                        if (incomingChar == 'r')
-                        {
-                            Serial.println("Got an R");
-                            // Delete session
-                            deleteSession();
-                            sessionStored = false;
-                            sessionSent = false;
-                            incomingChar = 'q';
-                            exitSync = true;
-                            break;
-                        }
-                        else if ((millis() - updateTimeout > 2000))
-                        {
-                            Serial.println("Waiting for timeout to expire");
-                            updateTimeout = millis();
-                            sessionSent = false;
-                            exitSync = true;
-                            break;
-                        }
-                    }
-                }
-            }
-            if (exitSync)
-            {
-                delay(1000);
-                watch->tft->fillRect(0, 0, 240, 240, TFT_BLACK);
-                watch->tft->drawString("Hiking Watch",  45, 25, 4);
-                watch->tft->drawString("Press button", 50, 80);
-                watch->tft->drawString("to start session", 40, 110);
-                exitSync = false;
-            }
-
-            /*      IRQ     */
-            if (irqButton) {
-                irqButton = false;
-                watch->power->readIRQ();
-                if (state == START_HIK)
-                {
-                    state = STOP_HIK;
-                }
-                watch->power->clearIRQ();
-            }
-            if (state == 2) {
-                if (sessionStored)
-                {
-                    watch->tft->fillRect(0, 0, 240, 240, TFT_BLACK);
-                    watch->tft->drawString("Overwriting",  55, 100, 4);
-                    watch->tft->drawString("session", 70, 130);
-                    delay(1000);
-                }
-                break;
+        if(lastState!=state){
+            watch->tft->fillScreen(TFT_BLACK);
+            watch->tft->setTextFont(4);
+            watch->tft->setTextColor(TFT_WHITE, TFT_BLACK);
+            drawStartButton();
+            killHikTasks();
+            lastState=state;
+        }
+                
+        
+        int16_t x, y;
+        if (watch->getTouch(x, y)) {
+            if (x >= 40 && x <= 200 && y >= 160 && y <= 210) {
+                    //Serial.println("Touch: START Button");
+                state = START_HIK; // Transition the FSM
             }
         }
+           
         break;
     }
     case START_HIK:
     {
+        
         /* Hiking session initalisation */
-        //initsensor();
-        xTaskCreatePinnedToCore(
-            vGPSTask,               // Function name
-            "GPSTask",              // Name for debugging
-            4096,                   // Stack size (bytes)
-            NULL,                   // Parameter to pass
-            3,                      // Priority (higher = more urgent)
-            &xGPSTaskHandle,     // Pointer to the handle
-            1                       // Core ID (0 or 1)
-        );
-        xTaskCreatePinnedToCore(vStepTask, "StepTask", 4096, NULL, 3, &xStepTaskHandle, 1);
-        xTaskCreatePinnedToCore(vStorageTask, "StorageTask", 4096, NULL, 3, &xStorageTaskHandle, 0);
-
-        while(1){
-            if(irqButton) {  //for Example
-                if (xGPSTaskHandle != NULL) {
-                    vTaskDelete(xGPSTaskHandle); // Kill the task
-                    xGPSTaskHandle = NULL;       // Reset handle to prevent accidental reuse
-                }
-                if (xStepTaskHandle != NULL) {
-                    vTaskDelete(xStepTaskHandle); // Kill the task
-                    xStepTaskHandle = NULL;       // Reset handle to prevent accidental reuse
-                }
-                if (xStorageTaskHandle != NULL) {
-                    vTaskDelete(xStorageTaskHandle); // Kill the task
-                    xStorageTaskHandle = NULL;       // Reset handle to prevent accidental reuse
-                }
-                //stop_sensors();
-                state=STOP_HIK;
-                break;
-            }
+        if(lastState!=state){
+            lastState=state;
+            current_session=Session();
+            current_session.startNewSession();
+            
+            startSensors();
+            step=0;
+            xTaskCreatePinnedToCore(
+                vGPSTask,               // Function name
+                "GPSTask",              // Name for debugging
+                4096,                   // Stack size (bytes)
+                NULL,                   // Parameter to pass
+                3,                      // Priority (higher = more urgent)
+                &xGPSTaskHandle,     // Pointer to the handle
+                1                       // Core ID (0 or 1)
+            );
+            xTaskCreatePinnedToCore(vStepTask, "StepTask", 4096, NULL, 3, &xStepTaskHandle, 1);
+            xTaskCreatePinnedToCore(vStorageTask, "StorageTask", 4096, NULL, 3, &xStorageTaskHandle, 0);
         }
         
+        int16_t x, y;
+        if (watch->getTouch(x, y)) { //
+            if (x >= 20 && x <= 110 && y >= 180 && y <= 230) {
+                state = PAUSED_HIK; // Switch State
+                suspendHikTasks();
+                lastResumeTime = millis();
+            }
+                // Check STOP Button (130, 180 to 220, 230)
+            else if (x >= 130 && x <= 220 && y >= 180 && y <= 230) {
+                state = STOP_HIK; // Switch State 
+                killHikTasks();
+                lastResumeTime = millis();
+            }
+        } 
+        if(millis() - lastDisplayUpdate > 1000){
+            lastDisplayUpdate = millis();
+            watch->tft->fillRect(45, 70, 150, 60, TFT_BLACK);
+            
+            watch->tft->setCursor(45, 70);
+            watch->tft->printf("Steps: %u", step); // Updated by vStepTask
+
+            watch->tft->setCursor(45, 100);
+            // Calculate distance (Avg stride ~0.762m)
+            float dist = step * 0.000762; 
+            watch->tft->printf("Dist: %.2f km", dist);
+            
+            // Optional: Show Elapsed Time
+            uint32_t currentSessionTime = totalActiveMillis + (millis() - lastResumeTime);
+            watch->tft->setCursor(45, 130);
+            watch->tft->printf("Time: %us", currentSessionTime / 1000);
+        }
+        break;        
     }
     case PAUSED_HIK:
     {
         /* Hiking session ongoing */
         //USE vTaskSuspend and vTaskResume
+        if(lastState != state){
+            // 1. Calculate the active time up to this exact moment
+            totalActiveMillis += (millis() - lastResumeTime);
+            
+            // 2. Freeze tasks and turn off sensors
+           // suspendHikTasks(); 
+            drawPausedGUI();            
+            lastState = state;
+        }
 
-        watch->tft->fillRect(0, 0, 240, 240, TFT_BLACK);
-        watch->tft->drawString("Starting hike", 45, 100);
-        delay(1000);
-        watch->tft->fillRect(0, 0, 240, 240, TFT_BLACK);
-
-        watch->tft->setCursor(45, 70);
-        watch->tft->print("Steps: 0");
-
-        watch->tft->setCursor(45, 100);
-        watch->tft->print("Dist: 0 km");
-
-        last = millis();
-        updateTimeout = 0;
-
-        //reset step-counter
+        int16_t x, y;
+        if (watch->getTouch(x, y)) {
+            // Check RESUME button area
+            if (x >= 40 && x <= 200 && y >= 160 && y <= 210) {
+                lastResumeTime = millis();   // Restart the stopwatch
+                state = START_HIK;           // Go back to the active hiking screen
+                lastState = state;
+                resumeHikTasks();           // Wake up sensors and tasks
+                drawActivityGUI();
+            }
+        }
+        break;
     }
     case STOP_HIK:
     {
         //Save hiking session data
-        delay(1000);
-          
+        if(lastState != state){
+            // 1. Finalize the active time
+            totalActiveMillis += (millis() - lastResumeTime);
+            
+            // 2. Kill tasks and turn off sensors to free memory
+            killHikTasks();
+            
+            // 3. Close the JSON file format properly
+            String gpsPath = current_session.gpsfile;
+            appendFile(LITTLEFS, gpsPath.c_str(), "{\"end\": true}\n]");
+            
+            // 4. Update the Metadata file with the final step count
+            String stepPath = current_session.stepfile;
+            char metaBuffer[128];
+            snprintf(metaBuffer, sizeof(metaBuffer), 
+                     "{\"session_id\": %u, \"total_steps\": %u, \"active_ms\": %u}", 
+                     current_session.id, step, totalActiveMillis);
+            writeFile(LITTLEFS, stepPath.c_str(), metaBuffer);
+            
+            // Show feedback
+            watch->tft->fillScreen(TFT_BLACK);
+            watch->tft->setTextColor(TFT_WHITE);
+            watch->tft->drawString("Session Saved!", 45, 100, 4);
+            vTaskDelay(pdMS_TO_TICKS(1500));
+            
+            // 5. Go back to the home screen
+            state = IDLE;
+        }
         break;
     }
     default:
+    {
         // Restart watch
         ESP.restart();
         break;
     }
+    }
 }
+
+

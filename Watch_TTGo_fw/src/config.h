@@ -35,5 +35,8 @@ TaskHandle_t xGPSTaskHandle = NULL;
 TaskHandle_t xStepTaskHandle = NULL;
 TaskHandle_t xStorageTaskHandle = NULL;
 
+//semaphore
+SemaphoreHandle_t xTFTMutex = NULL;
+
 
 #endif //_CONFIG_H_
