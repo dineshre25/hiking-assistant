@@ -25,7 +25,7 @@ void drawActivityGUI() {
 
     // Static Labels for Data
     watch->tft->setTextColor(TFT_WHITE, TFT_BLACK);
-    watch->tft->drawString("ACTIVITY", 10, 10, 4);
+    watch->tft->drawString("ACTIVITY", 10, 30, 4);
 }
 
 void drawPausedGUI() {

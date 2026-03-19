@@ -13,6 +13,7 @@
 #include <stdlib.h>
 #include <cmath>
 #include "utils.h"
+#include "Session.h"
 
 // Bluetooth Serial object
 BluetoothSerial SerialBT;
@@ -34,9 +35,12 @@ enum SystemState { IDLE, START_HIK, PAUSED_HIK ,STOP_HIK, SYNCING }; // to compl
 TaskHandle_t xGPSTaskHandle = NULL;
 TaskHandle_t xStepTaskHandle = NULL;
 TaskHandle_t xStorageTaskHandle = NULL;
+TaskHandle_t xDisplayHikeStatusTaskHandle = NULL;
 
 //semaphore
 SemaphoreHandle_t xTFTMutex = NULL;
+
+
 
 
 #endif //_CONFIG_H_

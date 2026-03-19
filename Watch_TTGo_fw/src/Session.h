@@ -31,8 +31,8 @@ public:
         writeFile(LITTLEFS, stepfile.c_str(), "{");
     }
 
-    void update_session(float lat, float lon, char timestamp[25]){
-        lat=lat; lon=lon; timestamp=timestamp;
+    void update_session(float lat, float lon, const char* ts){
+        lat=lat; lon=lon; strlcpy(this->timestamp, ts, sizeof(this->timestamp));
     }
     
 
