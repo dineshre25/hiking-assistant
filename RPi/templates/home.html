@@ -23,6 +23,23 @@
 </head>
 <body>
     <h1>Hiking Sessions</h1>
+    
+    <div style="background: #f4f4f4; padding: 15px; border: 1px solid #ddd; margin-bottom: 20px; display: flex; align-items: center; gap: 10px;">
+		<form action="/settings" method="post">
+			<strong>Hiker Weight:</strong>
+			<input type="number" 
+				   step="0.1" 
+				   name="weight" 
+				   value="{{ weight }}" 
+				   placeholder="kg" 
+				   required 
+				   style="width: 80px;">
+			<button type="submit" style="background-color: #007bff; color: white; border: none; padding: 5px 10px; cursor: pointer;">
+				Update
+			</button>
+		</form>
+		<small style="color: #666;">(Currently used: {{ weight }} kg)</small>
+	</div>
 
     <div class="dashboard">
 
@@ -30,34 +47,33 @@
         <div class="session-table">
             <table>
                 <tr>
-                    <th>ID</th>
-                    <th>Start Time</th>  <!-- new -->
-                    <th>Stop Time</th>   <!-- new -->
-                    <th>Km</th>
-                    <th>Steps</th>
-                    <th>Kcal</th>
-                    <th>Map</th>
-                    <th>Delete</th>
-                </tr>
-                {% for s in sessions %}
-                <tr>
-                    <td>{{ s.id }}</td>
-                    <td>{{ s.start_time if s.start_time else '—' }}</td>  <!-- new -->
-                    <td>{{ s.stop_time if s.stop_time else '—' }}</td>    <!-- new -->
-                    <td>{{ s.km }}</td>
-                    <td>{{ s.steps }}</td>
-                    <td>{{ "%.2f"|format(s.kcal) }}</td>
-                    <td>
-                        <button class="view-btn" onclick="loadMap({{ s.id }})">
-                            View Map
-                        </button>
-                    </td>
-                    <td>
-					<button class="view-btn" style="color: red;" onclick="deleteSession({{ s.id }}, this)">
-					Delete
-					</button>
+					<th>ID</th>
+					<th>Start Time</th>
+					<th>Stop Time</th>
+					<th>Duration</th>
+					<th>Km</th>
+					<th>Steps</th>
+					<th>Kcal</th>
+					<th>Map</th>
+					<th>Delete</th>
+				</tr>
+				{% for s in sessions %}
+				<tr>
+					<td>{{ s.id }}</td>
+					<td>{{ s.start_time if s.start_time else '—' }}</td>
+					<td>{{ s.stop_time if s.stop_time else '—' }}</td>
+					<td>{{ "%d:%02d:%02d" | format(s.duration // 3600000, (s.duration % 3600000) // 60000, (s.duration % 60000) // 1000) if s.duration else '—' }}</td>
+					<td>{{ s.km }}</td>
+					<td>{{ s.steps }}</td>
+					<td>{{ "%.2f"|format(s.kcal) }}</td>
+					<td>
+						<button class="view-btn" onclick="loadMap({{ s.id }})">View Map</button>
 					</td>
-                </tr>
+					<td>
+						<button class="view-btn" style="color: red;" onclick="deleteSession({{ s.id }}, this)">Delete</button>
+					</td>
+				</tr>
+
                 {% endfor %}
             </table>
         </div>

@@ -8,8 +8,9 @@ s = hike.HikeSession()
 s.km = 3.5
 s.steps = 5000
 s.start_time = "2026-03-05 10:00:00"
+s.duration = 6647212
 s.stop_time  = "2026-03-05 11:00:00"
-s.calc_kcal()
+s.calc_kcal(55)
 
 # a walking route around Helsinki - enough points to see a clear trail
 s.coords = [

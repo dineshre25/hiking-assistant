@@ -14,13 +14,15 @@ DB_FILE_NAME = 'sessions.db'
 DB_SESSION_TABLE = {
     "name": "sessions",
     "cols": [
-        "session_id integer PRIMARY KEY",
-        "km integer",
-        "steps integer",
-        "burnt_kcal integer",
+        "session_id INTEGER PRIMARY KEY AUTOINCREMENT",
+        "start_time TEXT",
+        "stop_time TEXT",
+        "km REAL",
+        "duration INTEGER",   
+        "steps INTEGER",
+        "burnt_kcal REAL",
     ]
 }
-
 # lock object so multithreaded use of the same
 # HubDatabase object 
 
@@ -49,9 +51,17 @@ class HubDatabase:
         self.con = sqlite3.connect(DB_FILE_NAME, check_same_thread=False)
         self.cur = self.con.cursor()
 
-# change this for database creation
+        # change this for database creation
         for t in (DB_SESSION_TABLE):
-            create_table_sql = """CREATE TABLE IF NOT EXISTS sessions (session_id INTEGER PRIMARY KEY AUTOINCREMENT, start_time TEXT, stop_time TEXT, km REAL, steps INTEGER, burnt_kcal REAL)"""
+            create_table_sql = """CREATE TABLE IF NOT EXISTS sessions (
+                session_id  INTEGER PRIMARY KEY AUTOINCREMENT,
+                start_time  TEXT,
+                stop_time   TEXT,
+                km          REAL,
+                duration    INTEGER,
+                steps       INTEGER,
+                burnt_kcal  REAL
+            )"""
             self.cur.execute(create_table_sql)
             self.cur.execute("""
                 CREATE TABLE IF NOT EXISTS route_points (
@@ -63,6 +73,12 @@ class HubDatabase:
                 FOREIGN KEY (session_id) REFERENCES sessions(session_id)
             )       
             """)
+            self.cur.execute("""CREATE TABLE IF NOT EXISTS settings (
+            key   TEXT PRIMARY KEY,
+            value REAL
+            )""")
+            self.cur.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('weight', 70.0)")
+
 
         self.con.commit()
 
@@ -85,8 +101,8 @@ class HubDatabase:
 
             try:
                 self.cur.execute(
-                "INSERT INTO sessions (start_time, stop_time, km, steps, burnt_kcal) VALUES (?, ?, ?, ?, ?)",
-                (s.start_time, s.stop_time, s.km, s.steps, s.kcal) # more recommended than f-string insertion
+                    "INSERT INTO sessions (start_time, stop_time, km, duration, steps, burnt_kcal) VALUES (?, ?, ?, ?, ?, ?)",
+                    (s.start_time, s.stop_time, s.km, s.duration, s.steps, s.kcal)
                 )
                 session_id = self.cur.lastrowid
                 
@@ -162,3 +178,24 @@ class HubDatabase:
         finally:
             self.lock.release()
         return rows  # list of (lat, lon) tuples
+        
+    def get_user_weight(self) -> float:
+        try:
+            self.lock.acquire()
+            row = self.cur.execute(
+                "SELECT value FROM settings WHERE key = 'weight'"
+            ).fetchone()
+        finally:
+            self.lock.release()
+        return row[0] if row else 70.0
+
+    def update_user_weight(self, weight: float):
+        try:
+            self.lock.acquire()
+            self.cur.execute(
+                "INSERT OR REPLACE INTO settings (key, value) VALUES ('weight', ?)",
+                (weight,)
+            )
+            self.con.commit()
+        finally:
+            self.lock.release()

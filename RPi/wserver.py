@@ -2,6 +2,7 @@ from flask import Flask
 from flask import render_template
 from flask import jsonify
 from flask import Response
+from flask import request, redirect
 
 import db
 import hike
@@ -9,10 +10,7 @@ import hike
 app = Flask(__name__)
 hdb = db.HubDatabase()
 
-@app.route('/')
-def get_home():
-    sessions = hdb.get_sessions() 
-    return render_template('home.html', sessions=sessions)
+
 
 @app.route('/sessions')
 def get_sessions():
@@ -42,6 +40,24 @@ def get_session_map(id):
 def get_session_coords(id):
     coords = hdb.get_route_points(id)
     return jsonify([list(row) for row in coords])
+    
+@app.route('/settings', methods=['POST'])
+def update_settings():
+    weight = request.form.get('weight', type=float)
+    if weight:
+        hdb.update_user_weight(weight)
+    return redirect('/')
+    
+@app.route('/')
+def get_home():
+    # 1. Fetch data from DB
+    sessions = hdb.get_sessions() 
+    current_weight = hdb.get_user_weight() 
+    
+    # 2. Pass it to the HTML template
+    # 'weight' on the left is the name inside home.html
+    # 'current_weight' on the right is the variable from hdb.get_user_weight()
+    return render_template('home.html', sessions=sessions, weight=current_weight)
 
 if __name__ == "__main__":
     app.run('0.0.0.0', debug=True)
