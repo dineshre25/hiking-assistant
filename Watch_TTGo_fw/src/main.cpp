@@ -187,7 +187,7 @@ void deleteSession()
 }
 
 void vStepTask(void *pvParameters){
-    const TickType_t xFrequency = pdMS_TO_TICKS(5000); // 5 seconds
+    const TickType_t xFrequency = pdMS_TO_TICKS(4000); // 4 seconds
     TickType_t xLastWakeTime = xTaskGetTickCount();
     sensor->enableAccel();
     sensor->resetStepCounter();
@@ -263,7 +263,7 @@ void vStorageTask(void *pvParameters) {
     uint32_t last_processed_id = 0; // Tracks new sessions
 
     for (;;) {
-        vTaskDelay(pdMS_TO_TICKS(200)); 
+        vTaskDelay(pdMS_TO_TICKS(500)); 
         
         if (xQueueReceive(xGPSQueue, &dataPoint, portMAX_DELAY) == pdPASS) {
             
@@ -334,7 +334,7 @@ void vDisplayHikeStatusTask(void *pvParameters) {
         }
         
         // Refresh every 1 second (1000ms) for stability
-        vTaskDelay(pdMS_TO_TICKS(1000)); 
+        vTaskDelay(pdMS_TO_TICKS(900)); 
     }
 }
 
@@ -386,7 +386,7 @@ void startHikTasks() {
 
     if (xDisplayHikeStatusTaskHandle == NULL) {
         xTaskCreatePinnedToCore(vDisplayHikeStatusTask, "DisplayHikeStatusTask", 2048, NULL, 1, 
-                                    &xDisplayHikeStatusTaskHandle, 1);
+                                    &xDisplayHikeStatusTaskHandle, 0);
     } else vTaskResume(xDisplayHikeStatusTaskHandle);
 
     if (xStorageTaskHandle == NULL) {
@@ -394,7 +394,7 @@ void startHikTasks() {
     }else vTaskResume(xStorageTaskHandle);
 
     if(xGNSSTaskHandle == NULL){
-        xTaskCreatePinnedToCore(vGNSSTask, "GNSSTask", 1024,NULL, 3, &xGNSSTaskHandle, 1);
+        xTaskCreatePinnedToCore(vGNSSTask, "GNSSTask", 1024,NULL, 3, &xGNSSTaskHandle, 0);
     }else vTaskResume(xGNSSTaskHandle);
 }
 
@@ -489,7 +489,7 @@ void setup()
 
     //PCT and time 
     xTFTMutex = xSemaphoreCreateMutex();
-    xTaskCreatePinnedToCore(vStatusTask, "StatusBar", 2048, NULL, 1, NULL, 1);
+    xTaskCreatePinnedToCore(vStatusTask, "StatusBar", 2048, NULL, 1, NULL, 0);
 
     //Init queue
     xGPSQueue = xQueueCreate(10, sizeof(Session));
