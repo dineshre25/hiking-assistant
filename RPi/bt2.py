@@ -25,28 +25,32 @@ class HubBluetooth:
     sock = None
 
     def wait_for_connection(self):
+        """
+        Loops forever, finds the CORRECT port for the MAC, 
+        and connects without hardcoding Port 1.
+        """
         while not self.connected:
-            print(f"Checking for available services on {WATCH_BT_MAC}...")
+            print(f"Searching for available services on {WATCH_BT_MAC}...")
             
             try:
-                # 1. Ask the Watch: "Which port are you listening on?"
-                # This is the "Magic Fix" for Error 111
+                # 1. Ask the Watch for its active RFCOMM port
+                # This is the step that prevents Error 111/52
                 services = bluetooth.find_service(address=WATCH_BT_MAC)
                 
                 target_port = None
                 for svc in services:
-                    # We look for the RFCOMM service (Serial Port)
+                    # Look for the 'Serial Port' protocol (RFCOMM)
                     if svc["protocol"] == "RFCOMM":
                         target_port = svc["port"]
+                        print(f"Found active service on Port {target_port}!")
                         break
 
                 if target_port is None:
-                    print("Watch found, but no active RFCOMM service. Retrying...")
+                    print("Watch is visible, but no Serial Service is running. Retrying...")
                     time.sleep(2)
                     continue
 
-                # 2. Connect to the SPECIFIC port found (e.g., Port 3 or 4)
-                print(f"Found service! Connecting to {WATCH_BT_MAC} on Port {target_port}...")
+                # 2. Connect using the port we just discovered
                 self.sock = bluetooth.BluetoothSocket(bluetooth.RFCOMM)
                 self.sock.connect((WATCH_BT_MAC, target_port))
                 
@@ -58,15 +62,13 @@ class HubBluetooth:
                 self.sock.send("c")
 
             except bluetooth.btcommon.BluetoothError as e:
-                # e will show you if it was Error 111 or 52
-                print(f"Connection failed: {e}. Cleaning up and retrying...")
+                print(f"Connection failed: {e}. Retrying in 2s...")
                 if self.sock:
                     self.sock.close()
+                    self.sock = None
                 time.sleep(2)
             except Exception as e:
-                print(f"General error: {e}")
-                if self.sock:
-                    self.sock.close()
+                print(f"Unexpected error: {e}")
                 time.sleep(2)
 
     def synchronize(self):
