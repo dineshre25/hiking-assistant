@@ -24,31 +24,50 @@ class HubBluetooth:
     sock = None
 
     def wait_for_connection(self):
-        """Synchronous function continuously trying to connect to the Watch by 1 sec intervals.
-        If a connection has been made, it sends the watch a `c` ASCII character as a confirmation.
-        """
-        if not self.connected:
-            while True:
-                print("Waiting for connection...")
-                try:
-                    self.sock = bluetooth.BluetoothSocket(bluetooth.RFCOMM)
-                    self.sock.connect((WATCH_BT_MAC, WATCH_BT_PORT))
-                    # Timeout slightly longer than watch's BT_ACK_TIMEOUT_MS (5s)
-                    # so the watch never gives up before we respond
-                    self.sock.settimeout(RECV_TIMEOUT_S)
-                    self.connected = True
-                    print("Connected to Watch!")
-                    break
-                except bluetooth.btcommon.BluetoothError:
-                    self.sock.close()
-                    time.sleep(1)
-                except Exception as e:
-                    self.sock.close()
-                    print(f"Hub: Error occurred while trying to connect: {e}")
+        """Continuously attempts to connect to a specific MAC address."""
+        while not self.connected:
+            print(f"Attempting to find services on {WATCH_BT_MAC}...")
+            
+            try:
+                # 1. Ask the device: "What ports are you listening on?"
+                # This prevents Error 52 (Connection Reset)
+                services = bluetooth.find_service(address=WATCH_BT_MAC)
+                
+                target_port = None
+                for svc in services:
+                    if svc["protocol"] == "RFCOMM":
+                        target_port = svc["port"]
+                        break
 
-            print("Hub: Established Bluetooth connection with Watch!")
-        else:
-            print("WARNING Hub: already connected via Bluetooth.")
+                if target_port is None:
+                    print(f"Target {WATCH_BT_MAC} found, but no RFCOMM service is active.")
+                    time.sleep(2)
+                    continue
+
+                # 2. Create the socket and connect to the discovered port
+                print(f"Connecting to port {target_port}...")
+                self.sock = bluetooth.BluetoothSocket(bluetooth.RFCOMM)
+                self.sock.connect((WATCH_BT_MAC, target_port))
+                
+                # 3. Setup timeout and confirm
+                self.sock.settimeout(RECV_TIMEOUT_S)
+                self.connected = True
+                print("Connected to Watch!")
+                
+                # Send the 'c' confirmation character
+                self.sock.send("c")
+
+            except bluetooth.btcommon.BluetoothError as e:
+                # Error 52 usually lands here
+                print(f"Connection failed: {e}. Retrying in 2s...")
+                if self.sock:
+                    self.sock.close()
+                time.sleep(2)
+            except Exception as e:
+                print(f"Unexpected error: {e}")
+                if self.sock:
+                    self.sock.close()
+                time.sleep(2)
 
     def synchronize(self):
         """Continuously receives newline-delimited JSON blobs from the Watch
