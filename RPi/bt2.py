@@ -33,7 +33,7 @@ class HubBluetooth:
             
             try:
                 self.sock = bluetooth.BluetoothSocket(bluetooth.RFCOMM)
-                self.sock.connect((WATCH_BT_MAC, 1)) # ESP32 SPP defaults to port 1
+                self.sock.connect((WATCH_BT_MAC, 1)) # Connect to Port 1
                 self.sock.settimeout(5)
                 
                 print("Socket open. Waiting for 'v' handshake from watch...")
@@ -61,7 +61,7 @@ class HubBluetooth:
                 if self.sock:
                     self.sock.close()
                 time.sleep(3)
-
+                
     def synchronize(self):
         """Continuously receives newline-delimited JSON blobs from the Watch
         and writes each one as a file to the queue directory.
