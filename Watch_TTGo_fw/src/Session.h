@@ -10,8 +10,8 @@ public:
     uint32_t id;
     String gpsfile;
     String stepfile;
-    float lat;
-    float lon;
+    double lat;
+    double lon;
     char timestamp[25];
     
     

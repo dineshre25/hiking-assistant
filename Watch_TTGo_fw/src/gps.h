@@ -4,7 +4,7 @@
 #include "config.h"
 
 
-bool Quectel_L76X_Probe()
+bool Quectel_L76X_Probe(HardwareSerial* GNSS)
 {
     bool result = false;
     GNSS->write("$PCAS03,0,0,0,0,0,0,0,0,0,0,,,0,0*02\r\n");
@@ -47,7 +47,7 @@ void init_gps()
     gps = watch->gps;
     //watch->turnOffGPS();
 
-    if (!Quectel_L76X_Probe()) {
+    if (!Quectel_L76X_Probe(GNSS)) {
         //print smth
     }
 }

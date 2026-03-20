@@ -15,6 +15,7 @@ uint32_t Session::current_id = 0;
 #endif
 
 //variables
+volatile uint32_t gpsSats = 0;
 
 // FSM states
 volatile SystemState state = IDLE;
@@ -26,6 +27,11 @@ QueueHandle_t xGPSQueue;
 // Step count
 volatile uint32_t step;
 volatile bool step_irq=false;
+
+//display timer
+uint32_t lastActivityTime = 0;
+const uint32_t screenTimeout = 30000; // 30 seconds
+bool displayIsOn = true;
 
 //Hikking Duration
 uint32_t totalActiveMillis = 0;
@@ -46,6 +52,14 @@ bool sessionSent = false;
 uint32_t last = 0;
 uint32_t updateTimeout = 0;
 
+void initPower() {
+    auto power = watch->power;
+    power->adc1Enable(AXP202_VBUS_VOL_ADC1 | AXP202_VBUS_CUR_ADC1 | 
+                      AXP202_BATT_CUR_ADC1 | AXP202_BATT_VOL_ADC1, true);
+
+    // Force power to the GPS L76K chip
+    power->setPowerOutPut(AXP202_LDO4, true);
+}
 
 void initHikeWatch()
 {
@@ -78,8 +92,15 @@ void initHikeWatch()
     }, RISING); 
     sensor->enableStepCountInterrupt();
     sensor->disableAccel();
+
     //RTC
-    watch->rtc->setDateTime(2026, 3, 14, 15, 0, 53);
+    RTC_Date checkDate = watch->rtc->getDateTime();
+    // If battery died OR year is corrupted (like 2092), force a reset
+    if (!watch->rtc->isValid() || checkDate.year < 2025 || checkDate.year > 2030) {
+        // Force baseline to today's date in Finland
+        watch->rtc->setDateTime(2026, 3, 19, 13, 21, 22); 
+    }
+    watch->rtc->syncToSystem();
 
     // Side button
     pinMode(AXP202_INT, INPUT_PULLUP);
@@ -88,6 +109,7 @@ void initHikeWatch()
     }, FALLING);
 
     //!Clear IRQ unprocessed first
+    initPower();
     watch->power->enableIRQ(AXP202_PEK_SHORTPRESS_IRQ, true);
     watch->power->clearIRQ();
 
@@ -183,41 +205,57 @@ void vStepTask(void *pvParameters){
     }
 }
 
-void vGPSTask(void *pvParameters){
-    const TickType_t xFrequency = pdMS_TO_TICKS(5000); // 5 seconds
+
+void vGPSTask(void *pvParameters) {
+    const TickType_t xFrequency = pdMS_TO_TICKS(5000); 
     TickType_t xLastWakeTime = xTaskGetTickCount();
-    lastResumeTime = millis();
-    
-    for(;;){
+    static bool timeSynced = false;
+
+    for (;;) {
         vTaskDelayUntil(&xLastWakeTime, xFrequency);
 
-        // GPS data
-        float lat=0.0;
-        float lon=0.0;
-        char timeStr[25];
-        strlcpy(timeStr, watch->rtc->formatDateTime(), sizeof(timeStr));
-
-        // Get GPS data
         while (GNSS->available()) {
-            int r = GNSS->read();
-            gps->encode(r); // Parse the NMEA sentences
+            gps->encode(GNSS->read()); 
         }
 
+        gpsSats = gps->satellites.value();
+
+        // 3. Handle RTC Sync with SANITY CHECK
+        if (!timeSynced && gpsSats >= 4 && gps->time.isValid() && gps->date.isValid()) {
+            int year = gps->date.year();
+            
+            // Only sync if the year makes sense (Finland 2026)
+            if (year >= 2025 && year <= 2030) {
+                int month = gps->date.month();
+                int day = gps->date.day();
+                int hour = gps->time.hour() + 2; // Finland Offset
+                int min = gps->time.minute();
+                int sec = gps->time.second();
+
+                if (hour >= 24) { hour -= 24; day += 1; }
+
+                watch->rtc->setDateTime(year, month, day, hour, min, sec);
+                timeSynced = true; 
+                Serial.printf("RTC Synced to GPS! Date: %02d/%02d/%04d\n", day, month, year);
+            } else {
+                Serial.println("GPS Time Invalid (Century Error), waiting for better fix...");
+            }
+        }
+
+        double lat = 0.0, lon = 0.0;
+        char timeStr[25];
         if (gps->location.isValid()) {
             lat = gps->location.lat();
             lon = gps->location.lng();
-
-            if (gps->date.isValid() && gps->time.isValid()) {
-                snprintf(timeStr, sizeof(timeStr), "%04d-%02d-%02d %02d:%02d:%02d",
-                         gps->date.year(), gps->date.month(), gps->date.day(),
-                         gps->time.hour(), gps->time.minute(), gps->time.second());
-            }
-        }          
-
-        current_session.update_session(lat,lon,timeStr);
-        if (xQueueSend(xGPSQueue, &current_session, 0) != pdPASS) {
-            Serial.println("Queue Full: Data point dropped!");
+            snprintf(timeStr, sizeof(timeStr), "%04d-%02d-%02d %02d:%02d:%02d",
+                     gps->date.year(), gps->date.month(), gps->date.day(),
+                     gps->time.hour() + 2, gps->time.minute(), gps->time.second());
+        } else {
+            strlcpy(timeStr, watch->rtc->formatDateTime(), sizeof(timeStr));
         }
+
+        current_session.update_session(lat, lon, timeStr);
+        xQueueSend(xGPSQueue, &current_session, 0);
     }
 }
 
@@ -233,7 +271,7 @@ void vStorageTask(void *pvParameters) {
             // 1. Save Coordinates to the JSON array file
             String gpsPath = dataPoint.gpsfile;
             snprintf(buffer, sizeof(buffer), 
-                     "  {\"lat\": %.6f, \"lon\": %.6f, \"timestamp\": \"%s\"},\n", 
+                     "  {\"lat\": %lf, \"lon\": %lf, \"timestamp\": \"%s\"},\n", 
                      dataPoint.lat, dataPoint.lon, dataPoint.timestamp);
             appendFile(LITTLEFS, gpsPath.c_str(), buffer); //
 
@@ -289,6 +327,33 @@ void vDisplayHikeStatusTask(void *pvParameters) {
     }
 }
 
+void vStatusTask(void *pvParameters) {
+    char statusBuf[64];
+    for (;;) {
+        RTC_Date now = watch->rtc->getDateTime();
+        int battery = watch->power->getBattPercentage();
+        bool isCharging = watch->power->isChargeing(); // Brought this back
+
+        if (battery > 100) battery = 0; 
+
+        if (xSemaphoreTake(xTFTMutex, portMAX_DELAY) == pdTRUE) {
+            watch->tft->fillRect(0, 0, 240, 25, TFT_DARKGREY); 
+            watch->tft->setTextFont(2);
+            watch->tft->setTextColor(TFT_WHITE);
+        
+            // Format: HH:MM DD/MM/YYYY S:X B:XX%+ 
+            // Added %s at the end for the charging '+' symbol
+            snprintf(statusBuf, sizeof(statusBuf), "%02d:%02d %02d/%02d/%04d S:%u B:%d%%%s", 
+                     now.hour, now.minute, 
+                     now.day, now.month, now.year, 
+                     gpsSats, battery, isCharging ? "+" : "");
+            
+            watch->tft->drawString(statusBuf, 2, 5);
+            xSemaphoreGive(xTFTMutex);
+        }
+        vTaskDelay(pdMS_TO_TICKS(1000));
+    }
+}
 
 void startHikTasks() {
     startSensors();
@@ -388,6 +453,7 @@ void sendAndDestroyAllDataBT() {
     SerialBT.println("ALL_SYNC_COMPLETE");
 }
 
+
 void setup()
 {
     Serial.begin(115200);
@@ -408,8 +474,15 @@ void setup()
 
     //Init queue
     xGPSQueue = xQueueCreate(10, sizeof(Session));
+
+    //display
+    lastActivityTime = millis();
+
+    // Enable the Power Key (PEK) Short Press Interrupt
+    watch->power->enableIRQ(AXP202_PEK_SHORTPRESS_IRQ, true);
+    watch->power->clearIRQ();
     
-    state = SYNCING;
+    state = IDLE;
 
     SerialBT.begin("Hiking Watch");
     //wipeAllData();
@@ -418,6 +491,30 @@ void setup()
 void loop()
 {
     vTaskDelay(pdMS_TO_TICKS(20));
+    // Handle Power Button (PEK) Interrupt
+    if (irqButton) {
+        irqButton = false;
+        watch->power->readIRQ();
+
+        if (watch->power->isPEKShortPressIRQ()) {
+            if (displayIsOn) {
+                watch->closeBL(); // Turn off to save energy
+                displayIsOn = false;
+            } else {
+                watch->openBL(); // Wake up
+                displayIsOn = true;
+                lastActivityTime = millis(); // Reset timer on wake
+            }
+        }
+        watch->power->clearIRQ();
+    }
+
+    // Automated Timeout Logic
+    if (displayIsOn && (millis() - lastActivityTime > screenTimeout)) {
+        watch->closeBL();
+        displayIsOn = false;
+    }
+
     // implement the FSM seperately using RTOS tasks and queues, this is just a sketch of the main loop
     switch (state)
     {
@@ -431,24 +528,29 @@ void loop()
             watch->tft->setTextColor(TFT_WHITE, TFT_BLACK);
             drawStartButton();
             killHikTasks();
+            xQueueReset(xGPSQueue);
             lastState=state;
         }
                 
         
         int16_t x, y;
-        if (watch->getTouch(x, y)) {
-            if (x >= 40 && x <= 200 && y >= 160 && y <= 210) {
-                    //Serial.println("Touch: START Button");
-                state = START_HIK; // Transition the FSM
-                while(watch->getTouch(x,y)){
-                    vTaskDelay(pdMS_TO_TICKS(20));
+        if(displayIsOn){
+            if (watch->getTouch(x, y)) {
+                if (x >= 40 && x <= 200 && y >= 160 && y <= 210) {
+                        //Serial.println("Touch: START Button");
+                    state = START_HIK; // Transition the FSM
+                    while(watch->getTouch(x,y)){
+                        vTaskDelay(pdMS_TO_TICKS(20));
+                    }
+                    current_session=Session();
+                    current_session.startNewSession();
+                    step=0;
+                    totalActiveMillis = 0;
                 }
-                current_session=Session();
-                current_session.startNewSession();
-                step=0;
-                totalActiveMillis = 0;
             }
+
         }
+        
            
         break;
     }
@@ -463,24 +565,27 @@ void loop()
             lastState=state;            
         }
         
-        int16_t x, y;
-        if (watch->getTouch(x, y)) { //
-            if (x >= 20 && x <= 110 && y >= 180 && y <= 230) {
-                state = PAUSED_HIK; // Switch State
-                suspendHikTasks();
-                while(watch->getTouch(x,y)){
-                    vTaskDelay(pdMS_TO_TICKS(20));
+        if(displayIsOn){
+            int16_t x, y;
+            if (watch->getTouch(x, y)) { //
+                if (x >= 20 && x <= 110 && y >= 180 && y <= 230) {
+                    state = PAUSED_HIK; // Switch State
+                    suspendHikTasks();
+                    while(watch->getTouch(x,y)){
+                        vTaskDelay(pdMS_TO_TICKS(20));
+                    }
                 }
-            }
                 // Check STOP Button (130, 180 to 220, 230)
-            else if (x >= 130 && x <= 220 && y >= 180 && y <= 230) {
-                state = STOP_HIK; // Switch State 
-                killHikTasks();
-                while(watch->getTouch(x,y)){
-                    vTaskDelay(pdMS_TO_TICKS(20));
+                else if (x >= 130 && x <= 220 && y >= 180 && y <= 230) {
+                    state = STOP_HIK; // Switch State 
+                    killHikTasks();
+                    while(watch->getTouch(x,y)){
+                        vTaskDelay(pdMS_TO_TICKS(20));
+                    }
                 }
-            }
-        } 
+            } 
+        }
+        
         
         break;        
     }
@@ -498,17 +603,20 @@ void loop()
             lastState = state;
         }
 
-        int16_t x, y;
-        if (watch->getTouch(x, y)) {
-            // Check RESUME button area
-            if (x >= 40 && x <= 200 && y >= 160 && y <= 210) {
-                lastResumeTime = millis();   // Restart the stopwatch
-                state = START_HIK;           // Go back to the active hiking screen
-                while(watch->getTouch(x,y)){
-                    vTaskDelay(pdMS_TO_TICKS(20));
+        if(displayIsOn){
+            int16_t x, y;
+            if (watch->getTouch(x, y)) {
+                // Check RESUME button area
+                if (x >= 40 && x <= 200 && y >= 160 && y <= 210) {
+                    lastResumeTime = millis();   // Restart the stopwatch
+                    state = START_HIK;           // Go back to the active hiking screen
+                    while(watch->getTouch(x,y)){
+                        vTaskDelay(pdMS_TO_TICKS(20));
+                    }
                 }
             }
         }
+        
         break;
     }
     case STOP_HIK:
@@ -520,6 +628,7 @@ void loop()
             
             // 2. Kill tasks and turn off sensors to free memory
             killHikTasks();
+            xQueueReset(xGPSQueue);
             
             // 3. Close the JSON file format properly
             String gpsPath = current_session.gpsfile;

@@ -60,33 +60,6 @@ void resumeHikTasks() {
 }
 
 
-void vStatusTask(void *pvParameters) {
-    char statusBuf[64];
-    
-    for (;;) {
-        // 1. Get Data from Hardware
-        int battery = watch->power->getBattPercentage();
-        // Format: HH:MM:SS
-        String currentTime = watch->rtc->formatDateTime(PCF_TIMEFORMAT_HMS);
-
-        // 2. Draw to Screen (Top Bar)
-        // We use a small fillRect first to clear just the top area (prevent flicker)
-        if (xSemaphoreTake(xTFTMutex, portMAX_DELAY) == pdTRUE) {
-            watch->tft->fillRect(0, 0, 240, 25, TFT_DARKGREY); 
-            watch->tft->setTextFont(2);
-            watch->tft->setTextColor(TFT_WHITE);
-        
-            // Print Time in center, Battery on the right
-            snprintf(statusBuf, sizeof(statusBuf), "%s          Batt: %d%%", currentTime.c_str(), battery);
-            watch->tft->drawString(statusBuf, 10, 5);
-            xSemaphoreGive(xTFTMutex);
-            // 3. Refresh Rate (1 second is plenty!)
-            vTaskDelay(pdMS_TO_TICKS(1000));
-        }
-    }
-}
-
-
 void wipeAllData() {
     watch->tft->fillScreen(TFT_RED);
     watch->tft->drawString("Formatting FS...", 20, 100, 4);
