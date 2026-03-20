@@ -37,6 +37,9 @@ TaskHandle_t xStepTaskHandle = NULL;
 TaskHandle_t xStorageTaskHandle = NULL;
 TaskHandle_t xDisplayHikeStatusTaskHandle = NULL;
 
+// Bluetooth sync task handle (used by bluetooth.h)
+TaskHandle_t xSyncTaskHandle = NULL;
+
 //semaphore
 SemaphoreHandle_t xTFTMutex = NULL;
 

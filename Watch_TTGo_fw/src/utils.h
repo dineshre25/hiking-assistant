@@ -20,6 +20,17 @@ void writeFile2(fs::FS &fs, const char * path, const char * message);
 void deleteFile2(fs::FS &fs, const char * path);
 void testFileIO(fs::FS &fs, const char * path);
 
-
+// Check if there are any files stored in the filesystem root
+inline bool hasFiles(fs::FS &fs) {
+    File root = fs.open("/");
+    if (!root || !root.isDirectory()) {
+        return false;
+    }
+    File file = root.openNextFile();
+    bool found = (file != 0);
+    if (file) file.close();
+    root.close();
+    return found;
+}
 
 #endif //_UTILS_H_

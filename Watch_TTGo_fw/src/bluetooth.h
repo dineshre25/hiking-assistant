@@ -90,54 +90,65 @@ bool btSendJson(const String &json, uint32_t ackTimeoutMs = BT_ACK_TIMEOUT_MS) {
 }
 
 
+// Background sync task: periodically checks for pending JSON files
+// and sends them to the RPi over Bluetooth with ACK-based deletion (SRS 3.1.2).
 void vSyncTask(void *pvParameters) {
 
     for (;;) {
+        // Wait between sync attempts (SRS FR-W4: periodic BT check)
         vTaskDelay(pdMS_TO_TICKS(BT_SYNC_INTERVAL_MS));
 
-        // Check if there is file pending
+        // Exit task if no files are pending
         if (!hasFiles(LITTLEFS)) {
             break;
         }
 
-        // RPi connection check
+        // Skip this cycle if RPi is not connected
         if (!btIsConnected()) {
-            continue; 
+            continue;
         }
 
-        bool allSynced = true;
-
+        // Iterate through all stored JSON files one at a time
         while (true) {
-            // Find JSON file
+            // Open filesystem root to find the next file
             File root = LITTLEFS.open("/");
             File file = root.openNextFile();
 
+            // No more files to send — sync complete
             if (!file) {
                 root.close();
                 break;
             }
 
+            // Build the full path (LittleFS may or may not include leading '/')
             String rawName = String(file.name());
             String fullPath = rawName.startsWith("/") ? rawName : "/" + rawName;
 
-            //Read the file content into a String
+            // Read the entire file content into memory for transmission
             String content = file.readString();
             file.close();
             root.close();
 
+            // Send file content and wait for RPi ACK
             if (btSendJson(content)) {
-                // ACK received
+                // ACK received — safe to delete the local file (SRS 3.1.2)
+                if (LITTLEFS.remove(fullPath.c_str())) {
+                    Serial.printf("[BT Sync] Deleted after ACK: %s\n", fullPath.c_str());
+                } else {
+                    Serial.printf("[BT Sync] Failed to delete: %s\n", fullPath.c_str());
+                }
             } else {
-                //No ACK  stop sending
-                allSynced = false;
+                // No ACK — stop sending, retry next cycle
+                Serial.println("[BT Sync] No ACK received, will retry later");
                 break;
             }
 
-            // Small delay between files
+            // Small delay between file transfers for BT stability
             vTaskDelay(pdMS_TO_TICKS(100));
         }
     }
 
+    // Task self-terminates when no files remain
     xSyncTaskHandle = NULL;
     vTaskDelete(NULL);
 }

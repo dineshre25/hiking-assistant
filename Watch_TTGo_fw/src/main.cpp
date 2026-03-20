@@ -3,6 +3,7 @@
 #include "gps.h"
 #include "display.h"
 #include "task.h"
+#include "bluetooth.h"  // BT sync: chunked send with ACK (SRS 3.1.2)
 
 
 
@@ -119,41 +120,6 @@ void initHikeWatch()
     return;
 }
 
-/*
-void sendDataBT(fs::FS &fs, const char * path)
-{
-    //Sends data via SerialBT 
-    fs::File file = fs.open(path);
-    if(!file || file.isDirectory()){
-        Serial.println("- failed to open file for reading");
-        return;
-    }
-    Serial.println("- read from file:");
-    while(file.available()){
-        SerialBT.write(file.read());
-    }
-    file.close();
-}
-
-
-void sendSessionBT()
-{
-    // Read session and send it via SerialBT
-    watch->tft->fillRect(0, 0, 240, 240, TFT_BLACK);
-    watch->tft->drawString("Sending session", 20, 80);
-    watch->tft->drawString("to Hub", 80, 110);
-
-    // Sending session id
-    sendDataBT(LITTLEFS, current_session.gpsfile.c_str());
-    SerialBT.write(';');
-    // Sending steps
-    sendDataBT(LITTLEFS, current_session.stepfile.c_str());
-    SerialBT.write(';');
-   
-    // Send connection termination char
-    SerialBT.write('\n');
-}
-*/
 
 void saveIdToFile(uint16_t id)
 {
@@ -385,74 +351,6 @@ void startHikTasks() {
 }
 
 
-void sendAllDataBT() {
-    File root = LITTLEFS.open("/");
-    File file = root.openNextFile();
-    
-    while(file) {
-        // 1. Send start marker and filename
-        SerialBT.printf("START_FILE:%s\n", file.name());
-        
-        // 2. Stream content
-        while(file.available()){
-            SerialBT.write(file.read());
-        }
-        
-        // 3. Send end marker
-        SerialBT.println("\nEND_FILE");
-        file = root.openNextFile();
-    }
-    SerialBT.println("ALL_SYNC_COMPLETE");
-}
-
-void sendAndDestroyAllDataBT() {
-    while (true) {
-        File root = LITTLEFS.open("/");
-        File file = root.openNextFile();
-
-        if (!file) {
-            root.close();
-            break; // No more files left
-        }
-
-        // 1. Get the filename and ensure it has a leading slash for removal
-        String rawName = String(file.name());
-        String fullPath = rawName.startsWith("/") ? rawName : "/" + rawName;
-
-        // 2. Send marker and filename to Python
-        SerialBT.printf("START_FILE:%s\n", rawName.c_str());
-
-        // 3. Stream content
-        while (file.available()) {
-            SerialBT.write(file.read());
-            // Add a tiny delay every 64 bytes to prevent buffer overflow
-            if (file.position() % 64 == 0) {
-                vTaskDelay(pdMS_TO_TICKS(10)); 
-            }
-        }
-
-        // 4. Send end marker
-        SerialBT.println("\nEND_FILE");
-        SerialBT.flush();
-        
-        file.close(); 
-        root.close(); // Close root before deleting to stay safe
-
-        // 5. Delete using the FULL path (with the slash)
-        
-        if (LITTLEFS.remove(fullPath.c_str())) {
-            Serial.print("Deleted: ");
-            Serial.println(fullPath);
-        } else {
-            Serial.print("Failed to delete: ");
-            Serial.println(fullPath);
-        }
-
-        vTaskDelay(pdMS_TO_TICKS(100)); // Slightly longer delay for BT stability
-    }
-    SerialBT.println("ALL_SYNC_COMPLETE");
-}
-
 
 void setup()
 {
@@ -520,8 +418,8 @@ void loop()
     {
     case IDLE:
     {
-        /* Initial stage */
-        //Basic interface
+        /* Initial stage — Low Power Mode (SRS 2.2) */
+        // Draw home screen and clean up any leftover hiking tasks
         if(lastState!=state){
             watch->tft->fillScreen(TFT_BLACK);
             watch->tft->setTextFont(4);
@@ -529,6 +427,12 @@ void loop()
             drawStartButton();
             killHikTasks();
             xQueueReset(xGPSQueue);
+
+            // If there are unsent session files, start background BT sync
+            if (hasFiles(LITTLEFS)) {
+                startSyncTask();
+            }
+
             lastState=state;
         }
                 
@@ -539,6 +443,10 @@ void loop()
                 if (x >= 40 && x <= 200 && y >= 160 && y <= 210) {
                         //Serial.println("Touch: START Button");
                     state = START_HIK; // Transition the FSM
+
+                    // Stop any running BT sync before starting a new hike
+                    stopSyncTask();
+
                     while(watch->getTouch(x,y)){
                         vTaskDelay(pdMS_TO_TICKS(20));
                     }
@@ -655,18 +563,27 @@ void loop()
     }
     case SYNCING:
     {
+        // Transition: start the BT background sync task and return to IDLE.
         if(lastState != state) {
             lastState = state;
+
+            // Show sync status on screen
             if (xSemaphoreTake(xTFTMutex, portMAX_DELAY) == pdTRUE) {
                 watch->tft->fillScreen(TFT_BLUE);
-                watch->tft->drawString("Backup & Clearing...", 20, 100, 4);
+                watch->tft->setTextColor(TFT_WHITE);
+                watch->tft->drawString("Syncing...", 55, 90, 4);
+                watch->tft->drawString("Connect RPi", 40, 130, 2);
                 xSemaphoreGive(xTFTMutex);
             }
 
-            sendAndDestroyAllDataBT(); // The new "Clean" sync
-            
+            // Launch the background sync task from bluetooth.h
+            startSyncTask();
+
+            // Brief delay so user sees the sync screen
+            vTaskDelay(pdMS_TO_TICKS(2000));
+
+            // Return to IDLE — sync continues in background
             state = IDLE;
-            
         }
         break;
     }
