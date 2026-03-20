@@ -4,6 +4,7 @@ import json
 import os
 
 WATCH_BT_MAC = 'XX:XX:XX:XX:XX:XX'
+WATCH_NAME = "HikeWatchC"
 WATCH_BT_PORT = 1
 QUEUE_DIR = "/home/miniproject-a/Documents/esd-spring26_hiking-assistant/RPi/data/queue"
 
@@ -24,42 +25,61 @@ class HubBluetooth:
     sock = None
 
     def wait_for_connection(self):
-        """Continuously attempts to connect to a specific MAC address."""
+        """
+        Scans for the watch by name, discovers the correct port, 
+        and connects in a continuous loop.
+        """
         while not self.connected:
-            print(f"Attempting to find services on {WATCH_BT_MAC}...")
+            print(f"Scanning for device: {WATCH_NAME}...")
             
+            # 1. Discover devices to find the MAC by Name
+            target_address = None
             try:
-                # 1. Ask the device: "What ports are you listening on?"
-                # This prevents Error 52 (Connection Reset)
-                services = bluetooth.find_service(address=WATCH_BT_MAC)
-                
-                target_port = None
-                for svc in services:
-                    if svc["protocol"] == "RFCOMM":
-                        target_port = svc["port"]
+                nearby_devices = bluetooth.discover_devices(lookup_names=True, flush_cache=True)
+                for addr, name in nearby_devices:
+                    if name == WATCH_NAME:
+                        target_address = addr
                         break
+            except bluetooth.BluetoothError as e:
+                print(f"Scan failed: {e}. Retrying...")
+                time.sleep(2)
+                continue
 
-                if target_port is None:
-                    print(f"Target {WATCH_BT_MAC} found, but no RFCOMM service is active.")
-                    time.sleep(2)
-                    continue
+            if not target_address:
+                print("Watch not found in range. Retrying...")
+                time.sleep(2)
+                continue
 
-                # 2. Create the socket and connect to the discovered port
-                print(f"Connecting to port {target_port}...")
+            # 2. Discover the PORT (This fixes Error 52)
+            print(f"Found {WATCH_NAME} at {target_address}. Searching for service port...")
+            services = bluetooth.find_service(address=target_address)
+            
+            target_port = None
+            for svc in services:
+                if svc["protocol"] == "RFCOMM":
+                    target_port = svc["port"]
+                    break
+
+            if target_port is None:
+                print("Device found, but no RFCOMM service is active. Is the Watch app running?")
+                time.sleep(2)
+                continue
+
+            # 3. Attempt Connection
+            try:
+                print(f"Connecting to {target_address} on port {target_port}...")
                 self.sock = bluetooth.BluetoothSocket(bluetooth.RFCOMM)
-                self.sock.connect((WATCH_BT_MAC, target_port))
+                self.sock.connect((target_address, target_port))
                 
-                # 3. Setup timeout and confirm
                 self.sock.settimeout(RECV_TIMEOUT_S)
                 self.connected = True
-                print("Connected to Watch!")
+                print("Connected to Watch successfully!")
                 
-                # Send the 'c' confirmation character
+                # Optional: Send confirmation char as per your requirements
                 self.sock.send("c")
-
+                
             except bluetooth.btcommon.BluetoothError as e:
-                # Error 52 usually lands here
-                print(f"Connection failed: {e}. Retrying in 2s...")
+                print(f"Connection failed (Error {e}). Peer might have reset. Retrying...")
                 if self.sock:
                     self.sock.close()
                 time.sleep(2)
