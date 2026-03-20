@@ -33,12 +33,13 @@ class HubBluetooth:
             
             try:
                 self.sock = bluetooth.BluetoothSocket(bluetooth.RFCOMM)
-                self.sock.connect((WATCH_BT_MAC, 1)) # Connect to Port 1
+                # Hardcoding Port 1 is safer for ESP32 SPP than find_service
+                self.sock.connect((WATCH_BT_MAC, 1)) 
                 self.sock.settimeout(5)
                 
                 print("Socket open. Waiting for 'v' handshake from watch...")
                 
-                # Wait for the watch to send 'v'
+                # The Watch is programmed to send 'v' immediately upon connection
                 handshake = self.sock.recv(1)
                 
                 if handshake == b'v':
@@ -47,12 +48,13 @@ class HubBluetooth:
                     self.connected = True
                     print("Handshake complete! Ready to sync.")
                 else:
-                    print(f"Handshake failed. Received unexpected data: {handshake}")
+                    print(f"Handshake failed. Received: {handshake}")
                     self.sock.close()
                     time.sleep(2)
 
             except bluetooth.btcommon.BluetoothError as e:
-                print(f"Bluetooth Error (Are they paired?): {e}. Retrying in 3s...")
+                # Error 111 (Connection Refused) hits here
+                print(f"Connection failed: {e}. Retrying in 3s...")
                 if self.sock:
                     self.sock.close()
                 time.sleep(3)
@@ -61,21 +63,11 @@ class HubBluetooth:
                 if self.sock:
                     self.sock.close()
                 time.sleep(3)
-                
+
     def synchronize(self):
-        """Continuously receives newline-delimited JSON blobs from the Watch
-        and writes each one as a file to the queue directory.
-
-        Watch protocol (from bluetooth.h):
-          - Sends JSON in 64-byte chunks with 10ms delay between chunks
-          - Terminates each complete JSON with '\\n'
-          - Waits up to BT_ACK_TIMEOUT_MS (5s) for 'r' ACK after each file
-          - Stops sending if no ACK received
-
-        RPi responsibilities:
-          - Send 'r' after each successfully saved JSON — watch will not
-            delete its local file or send the next one without it
-          - Never send 'c' — watch does not expect or handle it
+        """
+        Receives JSON blobs and sends 'r' ACKs. 
+        Exits when the Watch closes the connection after a batch.
         """
         print("Listening for incoming files...")
         remainder = b''
@@ -84,31 +76,28 @@ class HubBluetooth:
             try:
                 chunk = self.sock.recv(32768)
                 if not chunk:
+                    print("Watch closed the connection (Batch complete).")
+                    self.connected = False
                     break
 
                 messages, remainder = self._buffer_to_messages(chunk, remainder)
 
                 for msg in messages:
-                    success = self._save_to_queue(msg)
-                    if success:
-                        self.sock.send(b'r')  # ACK — watch is blocked waiting for this
-                        print("ACK sent.")
-                    else:
-                        # Corrupted packet — do NOT send 'r'
-                        # Watch will timeout and stop sending after BT_ACK_TIMEOUT_MS
-                        print("Bad packet — no ACK sent, watch will retry or stop.")
+                    if self._save_to_queue(msg):
+                        self.sock.send(b'r')  # Send ACK so watch deletes the file
+                        print("ACK 'r' sent.")
 
             except bluetooth.btcommon.BluetoothError as bt_err:
-                if bt_err.errno == 11:  # connection down
-                    print("Lost connection with the Watch.")
-                    self.connected = False
-                    self.sock.close()
-                    break
-                elif bt_err.errno is None:  # socket timeout — just keep waiting
-                    pass                    # do NOT send 'c', watch doesn't expect it
-
+                print(f"Sync interrupted: {bt_err}")
+                self.connected = False
+                break
             except Exception as e:
                 print(f"Sync Error: {e}")
+                self.connected = False
+                break
+        
+        if self.sock:
+            self.sock.close()
 
     def _buffer_to_messages(self, chunk, remainder):
         """Stitches incoming chunk with any leftover bytes, splits on newline.
