@@ -13,8 +13,8 @@
 #include "config.h"
 #include "utils.h"
 
-// BT Sync interval [ 30 s ]
-constexpr uint32_t BT_SYNC_INTERVAL_MS = 30000;
+// BT Sync interval [ 2 s for testing, change to 30000 for production ]
+constexpr uint32_t BT_SYNC_INTERVAL_MS = 2000;
 
 // Wait RPi ack [ 5 s ]
 constexpr uint32_t BT_ACK_TIMEOUT_MS = 5000;
@@ -90,28 +90,61 @@ bool btSendJson(const String &json, uint32_t ackTimeoutMs = BT_ACK_TIMEOUT_MS) {
 }
 
 
+// Background sync task: continuously searches for RPi via BT
+// and syncs pending JSON files when found (SRS FR-W4, 3.1.2).
+// Runs forever while hiking is not active — stopped by stopSyncTask().
 void vSyncTask(void *pvParameters) {
 
     for (;;) {
+        // Check every 30s for RPi connection and pending files
         vTaskDelay(pdMS_TO_TICKS(BT_SYNC_INTERVAL_MS));
 
-        // Check if there is file pending
+        // Nothing to send — keep searching anyway
         if (!hasFiles(LITTLEFS)) {
-            break;
+            continue;
         }
 
-        // RPi connection check
+        // RPi not connected yet — keep searching
         if (!btIsConnected()) {
-            continue; 
+            // Optional: comment out the print below if it spams the serial monitor too much
+            Serial.println("[BT Sync] Searching for RPi..."); 
+            continue;
         }
 
-        bool allSynced = true;
+        // --- THE HANDSHAKE ---
+        Serial.println("[BT Sync] RPi connected, initiating 'v' handshake...");
+        
+        // Clear out any old garbage data in the buffer first
+        while(SerialBT.available()) SerialBT.read(); 
 
+        SerialBT.write('v');
+        SerialBT.flush();
+
+        bool handshakeOk = false;
+        uint32_t hsStart = millis();
+        while (millis() - hsStart < 5000) { // 5-second timeout for handshake
+            if (SerialBT.available() && SerialBT.read() == 'v') {
+                handshakeOk = true;
+                break;
+            }
+            vTaskDelay(pdMS_TO_TICKS(10));
+        }
+
+        if (!handshakeOk) {
+            Serial.println("[BT Sync] Handshake failed! Disconnecting to reset state.");
+            SerialBT.disconnect(); // Drop the bad connection
+            continue;              // Wait for a fresh connection attempt
+        }
+
+        Serial.println("[BT Sync] Handshake successful! Starting file transfer.");
+        // --- END HANDSHAKE ---
+
+        // Send all pending files one at a time
         while (true) {
-            // Find JSON file
             File root = LITTLEFS.open("/");
             File file = root.openNextFile();
 
+            // No more files — done for now
             if (!file) {
                 root.close();
                 break;
@@ -119,28 +152,32 @@ void vSyncTask(void *pvParameters) {
 
             String rawName = String(file.name());
             String fullPath = rawName.startsWith("/") ? rawName : "/" + rawName;
-
-            //Read the file content into a String
             String content = file.readString();
             file.close();
             root.close();
 
+            // Send and wait for RPi ACK before deleting (SRS 3.1.2)
             if (btSendJson(content)) {
-                // ACK received
+                if (LITTLEFS.remove(fullPath.c_str())) {
+                    Serial.printf("[BT Sync] Deleted after ACK: %s\n", fullPath.c_str());
+                } else {
+                    Serial.printf("[BT Sync] Failed to delete: %s\n", fullPath.c_str());
+                }
             } else {
-                //No ACK  stop sending
-                allSynced = false;
-                break;
+                Serial.println("[BT Sync] No ACK, will retry next cycle");
+                break; // Break out of file loop if transfer fails
             }
 
-            // Small delay between files
             vTaskDelay(pdMS_TO_TICKS(100));
         }
-    }
 
-    xSyncTaskHandle = NULL;
-    vTaskDelete(NULL);
+        // Disconnect when done with the batch or if an ACK failed. 
+        // This is important because it forces the RPi script to reset and wait for a new 'v' handshake next time!
+        Serial.println("[BT Sync] Batch finished. Closing connection.");
+        SerialBT.disconnect(); 
+    }
 }
+
 
 void startSyncTask() {
     if (xSyncTaskHandle == NULL) {

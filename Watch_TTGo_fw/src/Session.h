@@ -13,29 +13,40 @@ public:
     double lat;
     double lon;
     char timestamp[25];
-    
+    char start_time[25]; // Added to store the start time
     
     Session():id(current_id){
         gpsfile="/id."+String(id)+"_gps.json";
         stepfile="/id."+String(id)+"_step.json";
     }
+    
     Session(float l, float ln, const char* ts) 
         : id(current_id), lat(l), lon(ln){
         strlcpy(timestamp, ts, sizeof(timestamp));
     }
+    
     ~Session()=default;
 
-    void startNewSession() {
+    // Modified to accept start time and format JSON header
+    void startNewSession(const char* start_ts) {
         current_id++; 
-        writeFile(LITTLEFS, gpsfile.c_str(), "[\n");
-        writeFile(LITTLEFS, stepfile.c_str(), "{");
+        id = current_id; // Update local instance ID
+        gpsfile = "/id."+String(id)+"_gps.json";
+        stepfile = "/id."+String(id)+"_step.json";
+        
+        strlcpy(start_time, start_ts, sizeof(start_time));
+        
+        // Write the new JSON root object and array start
+        char buffer[64];
+        snprintf(buffer, sizeof(buffer), "{ \"session_id\": %u, \"coords\": [\n", id);
+        writeFile(LITTLEFS, gpsfile.c_str(), buffer);
     }
 
-    void update_session(float lat, float lon, const char* ts){
-        lat=lat; lon=lon; strlcpy(this->timestamp, ts, sizeof(this->timestamp));
+    void update_session(float l, float ln, const char* ts){
+        lat = l; 
+        lon = ln; 
+        strlcpy(this->timestamp, ts, sizeof(this->timestamp));
     }
-    
-
 };
 
 
