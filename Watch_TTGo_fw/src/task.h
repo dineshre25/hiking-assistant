@@ -4,9 +4,6 @@
 #include "config.h"
 
 
-
-
-
 void startSensors() {
     watch->trunOnGPS();           // Power up the GPS module
     sensor->enableAccel();        // Power up the Accelerometer

@@ -106,11 +106,38 @@ void vSyncTask(void *pvParameters) {
 
         // RPi not connected yet — keep searching
         if (!btIsConnected()) {
-            Serial.println("[BT Sync] Searching for RPi...");
+            // Optional: comment out the print below if it spams the serial monitor too much
+            Serial.println("[BT Sync] Searching for RPi..."); 
             continue;
         }
 
-        Serial.println("[BT Sync] RPi connected, starting file transfer");
+        // --- THE HANDSHAKE ---
+        Serial.println("[BT Sync] RPi connected, initiating 'v' handshake...");
+        
+        // Clear out any old garbage data in the buffer first
+        while(SerialBT.available()) SerialBT.read(); 
+
+        SerialBT.write('v');
+        SerialBT.flush();
+
+        bool handshakeOk = false;
+        uint32_t hsStart = millis();
+        while (millis() - hsStart < 5000) { // 5-second timeout for handshake
+            if (SerialBT.available() && SerialBT.read() == 'v') {
+                handshakeOk = true;
+                break;
+            }
+            vTaskDelay(pdMS_TO_TICKS(10));
+        }
+
+        if (!handshakeOk) {
+            Serial.println("[BT Sync] Handshake failed! Disconnecting to reset state.");
+            SerialBT.disconnect(); // Drop the bad connection
+            continue;              // Wait for a fresh connection attempt
+        }
+
+        Serial.println("[BT Sync] Handshake successful! Starting file transfer.");
+        // --- END HANDSHAKE ---
 
         // Send all pending files one at a time
         while (true) {
@@ -138,13 +165,19 @@ void vSyncTask(void *pvParameters) {
                 }
             } else {
                 Serial.println("[BT Sync] No ACK, will retry next cycle");
-                break;
+                break; // Break out of file loop if transfer fails
             }
 
             vTaskDelay(pdMS_TO_TICKS(100));
         }
+
+        // Disconnect when done with the batch or if an ACK failed. 
+        // This is important because it forces the RPi script to reset and wait for a new 'v' handshake next time!
+        Serial.println("[BT Sync] Batch finished. Closing connection.");
+        SerialBT.disconnect(); 
     }
 }
+
 
 void startSyncTask() {
     if (xSyncTaskHandle == NULL) {

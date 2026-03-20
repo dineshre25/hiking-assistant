@@ -3,10 +3,8 @@
 #include "gps.h"
 #include "display.h"
 #include "task.h"
-#include "bluetooth.h" 
 
-// BT Test code made with AI - 20.03.2026 - JS
-// BT Sync interval changed to 2 sec for testing purposes.
+
 
 // Initialize static member of session
 uint32_t Session::current_id = 0;
@@ -28,6 +26,7 @@ QueueHandle_t xGPSQueue;
 
 // Step count
 volatile uint32_t step;
+volatile float dist;
 volatile bool step_irq=false;
 
 //display timer
@@ -121,36 +120,41 @@ void initHikeWatch()
     return;
 }
 
-// Write dummy session files to LittleFS for testing BT sync to RPi.
-// Creates one step JSON and one GPS JSON matching SRS format.
-// Call once in setup() then comment out after testing.
-void createTestSessionFiles() {
-    Serial.println("[TEST] Writing dummy session files to LittleFS...");
-
-    // Step/metadata file: id.99_step.json (SRS format)
-    const char *stepJson =
-        "{\"session_id\": 99, "
-        "\"start_time\": \"2026-03-05 10:00:00\", "
-        "\"stop_time\": \"2026-03-05 11:30:00\", "
-        "\"duration\": 6784, "
-        "\"steps\": 5000}";
-    writeFile(LITTLEFS, "/id.99_step.json", stepJson);
-    Serial.println("[TEST] Written: /id.99_step.json");
-
-    // GPS file: id.99_gps.json (SRS format)
-    const char *gpsJson =
-        "{\"session_id\": 99, \"coords\": ["
-        "{\"lat\": 60.1699, \"lon\": 24.9384, \"timestamp\": \"2026-03-05 10:00:00\"}, "
-        "{\"lat\": 60.1705, \"lon\": 24.9390, \"timestamp\": \"2026-03-05 10:00:03\"}, "
-        "{\"lat\": 60.1712, \"lon\": 24.9398, \"timestamp\": \"2026-03-05 10:00:06\"}, "
-        "{\"lat\": 60.1720, \"lon\": 24.9410, \"timestamp\": \"2026-03-05 10:00:09\"}, "
-        "{\"lat\": 60.1728, \"lon\": 24.9425, \"timestamp\": \"2026-03-05 10:00:12\"}"
-        "]}";
-    writeFile(LITTLEFS, "/id.99_gps.json", gpsJson);
-    Serial.println("[TEST] Written: /id.99_gps.json");
-
-    Serial.println("[TEST] Done. Sync task will pick these up.");
+/*
+void sendDataBT(fs::FS &fs, const char * path)
+{
+    //Sends data via SerialBT 
+    fs::File file = fs.open(path);
+    if(!file || file.isDirectory()){
+        Serial.println("- failed to open file for reading");
+        return;
+    }
+    Serial.println("- read from file:");
+    while(file.available()){
+        SerialBT.write(file.read());
+    }
+    file.close();
 }
+
+
+void sendSessionBT()
+{
+    // Read session and send it via SerialBT
+    watch->tft->fillRect(0, 0, 240, 240, TFT_BLACK);
+    watch->tft->drawString("Sending session", 20, 80);
+    watch->tft->drawString("to Hub", 80, 110);
+
+    // Sending session id
+    sendDataBT(LITTLEFS, current_session.gpsfile.c_str());
+    SerialBT.write(';');
+    // Sending steps
+    sendDataBT(LITTLEFS, current_session.stepfile.c_str());
+    SerialBT.write(';');
+   
+    // Send connection termination char
+    SerialBT.write('\n');
+}
+*/
 
 void saveIdToFile(uint16_t id)
 {
@@ -197,7 +201,8 @@ void vStepTask(void *pvParameters){
                 // need to wait for it to return to true before continuing
                 rlst =  sensor->readInterrupt();
             } while (!rlst);
-            if (sensor->isStepCounter()) step=sensor->getCounter();        
+            if (sensor->isStepCounter()) step=sensor->getCounter();
+            dist=step*0.000762;       
         }
     }
 }
@@ -211,9 +216,7 @@ void vGPSTask(void *pvParameters) {
     for (;;) {
         vTaskDelayUntil(&xLastWakeTime, xFrequency);
 
-        while (GNSS->available()) {
-            gps->encode(GNSS->read()); 
-        }
+        
 
         gpsSats = gps->satellites.value();
 
@@ -259,27 +262,40 @@ void vGPSTask(void *pvParameters) {
 void vStorageTask(void *pvParameters) {
     Session dataPoint;
     char buffer[256];
+    uint32_t last_processed_id = 0; // Tracks new sessions
 
     for (;;) {
-        vTaskDelay(pdMS_TO_TICKS(200)); // delay 200ms
-        // Blocks until data arrives
+        vTaskDelay(pdMS_TO_TICKS(200)); 
+        
         if (xQueueReceive(xGPSQueue, &dataPoint, portMAX_DELAY) == pdPASS) {
             
-            // 1. Append coord to the GPS coords array
+            // 1. Save Coordinates to the JSON array
             String gpsPath = dataPoint.gpsfile;
-            snprintf(buffer, sizeof(buffer),
-                     "{\"lat\": %lf, \"lon\": %lf, \"timestamp\": \"%s\"},\n",
-                     dataPoint.lat, dataPoint.lon, dataPoint.timestamp);
-            appendFile(LITTLEFS, gpsPath.c_str(), buffer);
+            
+            // If it's a new session, no comma. Otherwise, add a comma!
+            if (dataPoint.id != last_processed_id) {
+                snprintf(buffer, sizeof(buffer), 
+                         "  {\"lat\": %.6f, \"lon\": %.6f, \"timestamp\": \"%s\"}", 
+                         dataPoint.lat, dataPoint.lon, dataPoint.timestamp);
+                last_processed_id = dataPoint.id;
+            } else {
+                snprintf(buffer, sizeof(buffer), 
+                         ",\n  {\"lat\": %.6f, \"lon\": %.6f, \"timestamp\": \"%s\"}", 
+                         dataPoint.lat, dataPoint.lon, dataPoint.timestamp);
+            }
+            appendFile(LITTLEFS, gpsPath.c_str(), buffer); 
 
-            // 2. Overwrite step file with latest totals (SRS format)
+            // 2. Update the Metadata file with latest stats
             String stepPath = dataPoint.stepfile;
-            uint32_t durationSec = totalActiveMillis / 1000;
             char metaBuffer[256];
-            snprintf(metaBuffer, sizeof(metaBuffer),
-                     "{\"session_id\": %u, \"start_time\": \"%s\", "
-                     "\"stop_time\": \"\", \"duration\": %u, \"steps\": %u}",
-                     dataPoint.id, dataPoint.start_time, durationSec, step);
+            
+            uint32_t durationSec = totalActiveMillis / 1000;
+            
+            // Overwrites the file with the exact requested format
+            snprintf(metaBuffer, sizeof(metaBuffer), 
+                     "{ \"session_id\": %u, \"start_time\": \"%s\", \"stop_time\": \"%s\", \"duration\": %u, \"steps\": %u, \"distance\": %.2f}", 
+                     dataPoint.id, dataPoint.start_time, dataPoint.timestamp, durationSec, step, dist);
+            
             writeFile(LITTLEFS, stepPath.c_str(), metaBuffer);
         }
     }
@@ -292,8 +308,7 @@ void vDisplayHikeStatusTask(void *pvParameters) {
             
             // 1. Calculate safe time values
             uint32_t currentSessionMs = totalActiveMillis + (millis() - lastResumeTime);
-            uint32_t tSecs = currentSessionMs / 1000;
-            float dist = step * 0.000762; 
+            uint32_t tSecs = currentSessionMs / 1000; 
 
             // 2. Lock the Screen for drawing
             if (xSemaphoreTake(xTFTMutex, portMAX_DELAY) == pdTRUE) {
@@ -383,6 +398,74 @@ void startHikTasks() {
 }
 
 
+void sendAllDataBT() {
+    File root = LITTLEFS.open("/");
+    File file = root.openNextFile();
+    
+    while(file) {
+        // 1. Send start marker and filename
+        SerialBT.printf("START_FILE:%s\n", file.name());
+        
+        // 2. Stream content
+        while(file.available()){
+            SerialBT.write(file.read());
+        }
+        
+        // 3. Send end marker
+        SerialBT.println("\nEND_FILE");
+        file = root.openNextFile();
+    }
+    SerialBT.println("ALL_SYNC_COMPLETE");
+}
+
+void sendAndDestroyAllDataBT() {
+    while (true) {
+        File root = LITTLEFS.open("/");
+        File file = root.openNextFile();
+
+        if (!file) {
+            root.close();
+            break; // No more files left
+        }
+
+        // 1. Get the filename and ensure it has a leading slash for removal
+        String rawName = String(file.name());
+        String fullPath = rawName.startsWith("/") ? rawName : "/" + rawName;
+
+        // 2. Send marker and filename to Python
+        SerialBT.printf("START_FILE:%s\n", rawName.c_str());
+
+        // 3. Stream content
+        while (file.available()) {
+            SerialBT.write(file.read());
+            // Add a tiny delay every 64 bytes to prevent buffer overflow
+            if (file.position() % 64 == 0) {
+                vTaskDelay(pdMS_TO_TICKS(10)); 
+            }
+        }
+
+        // 4. Send end marker
+        SerialBT.println("\nEND_FILE");
+        SerialBT.flush();
+        
+        file.close(); 
+        root.close(); // Close root before deleting to stay safe
+
+        // 5. Delete using the FULL path (with the slash)
+        
+        if (LITTLEFS.remove(fullPath.c_str())) {
+            Serial.print("Deleted: ");
+            Serial.println(fullPath);
+        } else {
+            Serial.print("Failed to delete: ");
+            Serial.println(fullPath);
+        }
+
+        vTaskDelay(pdMS_TO_TICKS(100)); // Slightly longer delay for BT stability
+    }
+    SerialBT.println("ALL_SYNC_COMPLETE");
+}
+
 
 void setup()
 {
@@ -394,6 +477,11 @@ void setup()
     //Receive objects for easy writing
     tft = watch->tft;
     sensor = watch->bma;
+    gps = watch->gps;
+    GNSS = watch->hwSerial;
+    //power = watch->power;
+    //rtc = watch->rtc;
+
     
     initHikeWatch();
     init_gps();
@@ -414,12 +502,7 @@ void setup()
     
     state = IDLE;
 
-    SerialBT.begin("Hiking Watch");
-
-    // >>> TEST: write dummy JSON files then sync via BT <<<
-    // Comment this out after testing!
-    createTestSessionFiles();
-
+    SerialBT.begin("HikeWatchC");
     //wipeAllData();
 }
 
@@ -455,8 +538,8 @@ void loop()
     {
     case IDLE:
     {
-        /* Initial stage — Low Power Mode (SRS 2.2) */
-        // Draw home screen and clean up any leftover hiking tasks
+        /* Initial stage */
+        //Basic interface
         if(lastState!=state){
             watch->tft->fillScreen(TFT_BLACK);
             watch->tft->setTextFont(4);
@@ -464,11 +547,8 @@ void loop()
             drawStartButton();
             killHikTasks();
             xQueueReset(xGPSQueue);
-
-            // Start BT sync task — continuously searches for RPi
-            startSyncTask();
-
             lastState=state;
+
         }
                 
         
@@ -478,21 +558,18 @@ void loop()
                 if (x >= 40 && x <= 200 && y >= 160 && y <= 210) {
                         //Serial.println("Touch: START Button");
                     state = START_HIK; // Transition the FSM
-
-                    // Stop any running BT sync before starting a new hike
-                    stopSyncTask();
-
                     while(watch->getTouch(x,y)){
                         vTaskDelay(pdMS_TO_TICKS(20));
                     }
                     current_session=Session();
-                    current_session.startNewSession();
-                    // Record session start time from RTC
-                    strlcpy(current_session.start_time,
-                            watch->rtc->formatDateTime(),
-                            sizeof(current_session.start_time));
-                    step=0;
+                    auto now = watch->rtc->getDateTime();
+                    char startTs[25];
+                    snprintf(startTs, sizeof(startTs), "%04d-%02d-%02d %02d:%02d:%02d", 
+                             now.year, now.month, now.day, now.hour, now.minute, now.second);
+                    current_session.startNewSession(startTs);
+                    step = 0;
                     totalActiveMillis = 0;
+
                 }
             }
 
@@ -577,21 +654,24 @@ void loop()
             killHikTasks();
             xQueueReset(xGPSQueue);
             
-            // 3. Close the GPS coords array: remove trailing comma, close array and object
+            // 3. Close the JSON file format properly
             String gpsPath = current_session.gpsfile;
-            appendFile(LITTLEFS, gpsPath.c_str(), "]}");
-
-            // 4. Write final step file with stop_time and duration (SRS format)
+            appendFile(LITTLEFS, gpsPath.c_str(), "\n] }");
+            
+            // 4. Update the Metadata file with the final step count
             String stepPath = current_session.stepfile;
-            char stopTime[25];
-            strlcpy(stopTime, watch->rtc->formatDateTime(), sizeof(stopTime));
-            uint32_t durationSec = totalActiveMillis / 1000;
             char metaBuffer[256];
-            snprintf(metaBuffer, sizeof(metaBuffer),
-                     "{\"session_id\": %u, \"start_time\": \"%s\", "
-                     "\"stop_time\": \"%s\", \"duration\": %u, \"steps\": %u}",
-                     current_session.id, current_session.start_time,
-                     stopTime, durationSec, step);
+            
+            uint32_t durationSec = totalActiveMillis / 1000;
+            
+            RTC_Date now = watch->rtc->getDateTime();
+            char stopTs[25];
+            snprintf(stopTs, sizeof(stopTs), "%04d-%02d-%02d %02d:%02d:%02d", 
+                     now.year, now.month, now.day, now.hour, now.minute, now.second);
+            
+            snprintf(metaBuffer, sizeof(metaBuffer), 
+                     "{ \"session_id\": %u, \"start_time\": \"%s\", \"stop_time\": \"%s\", \"duration\": %u, \"steps\": %u, \"distance\": %.2f}", 
+                     current_session.id, current_session.start_time, stopTs, durationSec, step, dist);
             writeFile(LITTLEFS, stepPath.c_str(), metaBuffer);
             
             // Show feedback
@@ -601,33 +681,24 @@ void loop()
             vTaskDelay(pdMS_TO_TICKS(3000));
             
             // 5. Go back to the home screen
-            state = IDLE;
+            state = SYNCING;
         }
         break;
     }
     case SYNCING:
     {
-        // Transition: start the BT background sync task and return to IDLE.
         if(lastState != state) {
             lastState = state;
-
-            // Show sync status on screen
             if (xSemaphoreTake(xTFTMutex, portMAX_DELAY) == pdTRUE) {
                 watch->tft->fillScreen(TFT_BLUE);
-                watch->tft->setTextColor(TFT_WHITE);
-                watch->tft->drawString("Syncing...", 55, 90, 4);
-                watch->tft->drawString("Connect RPi", 40, 130, 2);
+                watch->tft->drawString("Backup & Clearing...", 20, 100, 4);
                 xSemaphoreGive(xTFTMutex);
             }
 
-            // Launch the background sync task from bluetooth.h
-            startSyncTask();
-
-            // Brief delay so user sees the sync screen
-            vTaskDelay(pdMS_TO_TICKS(2000));
-
-            // Return to IDLE — sync continues in background
+            sendAndDestroyAllDataBT(); // The new "Clean" sync
+            
             state = IDLE;
+            
         }
         break;
     }
