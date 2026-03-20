@@ -3,7 +3,7 @@ import time
 import json
 import os
 
-WATCH_BT_MAC = 'XX:XX:XX:XX:XX:XX'
+WATCH_BT_MAC = '44:17:93:88:D1:C6'
 WATCH_NAME = "HikeWatchC"
 WATCH_BT_PORT = 1
 QUEUE_DIR = "/home/miniproject-a/Documents/esd-spring26_hiking-assistant/RPi/data/queue"
@@ -25,66 +25,46 @@ class HubBluetooth:
     sock = None
 
     def wait_for_connection(self):
-        """
-        Scans for the watch by name, discovers the correct port, 
-        and connects in a continuous loop.
-        """
         while not self.connected:
-            print(f"Scanning for device: {WATCH_NAME}...")
+            print(f"Checking for available services on {WATCH_BT_MAC}...")
             
-            # 1. Discover devices to find the MAC by Name
-            target_address = None
             try:
-                nearby_devices = bluetooth.discover_devices(lookup_names=True, flush_cache=True)
-                for addr, name in nearby_devices:
-                    if name == WATCH_NAME:
-                        target_address = addr
+                # 1. Ask the Watch: "Which port are you listening on?"
+                # This is the "Magic Fix" for Error 111
+                services = bluetooth.find_service(address=WATCH_BT_MAC)
+                
+                target_port = None
+                for svc in services:
+                    # We look for the RFCOMM service (Serial Port)
+                    if svc["protocol"] == "RFCOMM":
+                        target_port = svc["port"]
                         break
-            except bluetooth.BluetoothError as e:
-                print(f"Scan failed: {e}. Retrying...")
-                time.sleep(2)
-                continue
 
-            if not target_address:
-                print("Watch not found in range. Retrying...")
-                time.sleep(2)
-                continue
+                if target_port is None:
+                    print("Watch found, but no active RFCOMM service. Retrying...")
+                    time.sleep(2)
+                    continue
 
-            # 2. Discover the PORT (This fixes Error 52)
-            print(f"Found {WATCH_NAME} at {target_address}. Searching for service port...")
-            services = bluetooth.find_service(address=target_address)
-            
-            target_port = None
-            for svc in services:
-                if svc["protocol"] == "RFCOMM":
-                    target_port = svc["port"]
-                    break
-
-            if target_port is None:
-                print("Device found, but no RFCOMM service is active. Is the Watch app running?")
-                time.sleep(2)
-                continue
-
-            # 3. Attempt Connection
-            try:
-                print(f"Connecting to {target_address} on port {target_port}...")
+                # 2. Connect to the SPECIFIC port found (e.g., Port 3 or 4)
+                print(f"Found service! Connecting to {WATCH_BT_MAC} on Port {target_port}...")
                 self.sock = bluetooth.BluetoothSocket(bluetooth.RFCOMM)
-                self.sock.connect((target_address, target_port))
+                self.sock.connect((WATCH_BT_MAC, target_port))
                 
                 self.sock.settimeout(RECV_TIMEOUT_S)
                 self.connected = True
-                print("Connected to Watch successfully!")
+                print("Connected to Watch!")
                 
-                # Optional: Send confirmation char as per your requirements
+                # Send the 'c' confirmation character
                 self.sock.send("c")
-                
+
             except bluetooth.btcommon.BluetoothError as e:
-                print(f"Connection failed (Error {e}). Peer might have reset. Retrying...")
+                # e will show you if it was Error 111 or 52
+                print(f"Connection failed: {e}. Cleaning up and retrying...")
                 if self.sock:
                     self.sock.close()
                 time.sleep(2)
             except Exception as e:
-                print(f"Unexpected error: {e}")
+                print(f"General error: {e}")
                 if self.sock:
                     self.sock.close()
                 time.sleep(2)
