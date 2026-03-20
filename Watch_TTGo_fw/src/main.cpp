@@ -205,7 +205,11 @@ void vStepTask(void *pvParameters){
     }
 }
 
-
+void vGNSSTask(void *pvParameters) {
+    while (GNSS->available()) {
+        gps->encode(GNSS->read()); 
+    }
+}
 void vGPSTask(void *pvParameters) {
     const TickType_t xFrequency = pdMS_TO_TICKS(5000); 
     TickType_t xLastWakeTime = xTaskGetTickCount();
@@ -214,9 +218,7 @@ void vGPSTask(void *pvParameters) {
     for (;;) {
         vTaskDelayUntil(&xLastWakeTime, xFrequency);
 
-        while (GNSS->available()) {
-            gps->encode(GNSS->read()); 
-        }
+        
 
         gpsSats = gps->satellites.value();
 
@@ -464,6 +466,11 @@ void setup()
     //Receive objects for easy writing
     tft = watch->tft;
     sensor = watch->bma;
+    gps = watch->gps;
+    GNSS = watch->hwSerial;
+    //power = watch->power;
+    //rtc = watch->rtc;
+
     
     initHikeWatch();
     init_gps();

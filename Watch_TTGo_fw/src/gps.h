@@ -52,6 +52,12 @@ void init_gps()
     }
 }
 
+void vGNSSTask(void *pvParameters) {
+    while (GNSS->available()) {
+        gps->encode(GNSS->read()); 
+    }
+}
+
 
 /*
 void loop(void)

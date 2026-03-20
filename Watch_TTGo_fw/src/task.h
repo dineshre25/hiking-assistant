@@ -15,7 +15,8 @@ void startSensors() {
 
 void stopSensors() {
     sensor->disableAccel();
-    watch->turnOffGPS();
+    //watch->turnOffGPS();
+
 }
 
 void killHikTasks(){
