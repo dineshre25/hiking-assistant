@@ -26,50 +26,41 @@ class HubBluetooth:
 
     def wait_for_connection(self):
         """
-        Loops forever, finds the CORRECT port for the MAC, 
-        and connects without hardcoding Port 1.
+        Connects directly to Port 1 and performs the 'v' handshake.
         """
         while not self.connected:
-            print(f"Searching for available services on {WATCH_BT_MAC}...")
+            print(f"Attempting to connect to {WATCH_BT_MAC} on Port 1...")
             
             try:
-                # 1. Ask the Watch for its active RFCOMM port
-                # This is the step that prevents Error 111/52
-                services = bluetooth.find_service(address=WATCH_BT_MAC)
-                
-                target_port = None
-                for svc in services:
-                    # Look for the 'Serial Port' protocol (RFCOMM)
-                    if svc["protocol"] == "RFCOMM":
-                        target_port = svc["port"]
-                        print(f"Found active service on Port {target_port}!")
-                        break
-
-                if target_port is None:
-                    print("Watch is visible, but no Serial Service is running. Retrying...")
-                    time.sleep(2)
-                    continue
-
-                # 2. Connect using the port we just discovered
                 self.sock = bluetooth.BluetoothSocket(bluetooth.RFCOMM)
-                self.sock.connect((WATCH_BT_MAC, target_port))
+                self.sock.connect((WATCH_BT_MAC, 1)) # ESP32 SPP defaults to port 1
+                self.sock.settimeout(5)
                 
-                self.sock.settimeout(RECV_TIMEOUT_S)
-                self.connected = True
-                print("Connected to Watch!")
+                print("Socket open. Waiting for 'v' handshake from watch...")
                 
-                # Send the 'c' confirmation character
-                self.sock.send("c")
+                # Wait for the watch to send 'v'
+                handshake = self.sock.recv(1)
+                
+                if handshake == b'v':
+                    print("Received 'v'. Replying with 'v'...")
+                    self.sock.send(b'v')
+                    self.connected = True
+                    print("Handshake complete! Ready to sync.")
+                else:
+                    print(f"Handshake failed. Received unexpected data: {handshake}")
+                    self.sock.close()
+                    time.sleep(2)
 
             except bluetooth.btcommon.BluetoothError as e:
-                print(f"Connection failed: {e}. Retrying in 2s...")
+                print(f"Bluetooth Error (Are they paired?): {e}. Retrying in 3s...")
                 if self.sock:
                     self.sock.close()
-                    self.sock = None
-                time.sleep(2)
+                time.sleep(3)
             except Exception as e:
                 print(f"Unexpected error: {e}")
-                time.sleep(2)
+                if self.sock:
+                    self.sock.close()
+                time.sleep(3)
 
     def synchronize(self):
         """Continuously receives newline-delimited JSON blobs from the Watch
