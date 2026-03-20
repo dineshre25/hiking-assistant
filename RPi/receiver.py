@@ -2,11 +2,11 @@ import time
 import threading
 
 import db
-import bt
+import bt2
 import json_proc
 
 hubdb = db.HubDatabase()
-hubbt = bt.HubBluetooth()
+hubbt = bt2.HubBluetooth()
 
 
 def proc_loop():
