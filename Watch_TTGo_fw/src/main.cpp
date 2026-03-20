@@ -5,7 +5,8 @@
 #include "task.h"
 #include "bluetooth.h" 
 
-
+// BT Test code made with AI - 20.03.2026 - JS
+// BT Sync interval changed to 2 sec for testing purposes.
 
 // Initialize static member of session
 uint32_t Session::current_id = 0;
@@ -126,22 +127,25 @@ void initHikeWatch()
 void createTestSessionFiles() {
     Serial.println("[TEST] Writing dummy session files to LittleFS...");
 
-    // Step/metadata file: id.99_step.json
+    // Step/metadata file: id.99_step.json (SRS format)
     const char *stepJson =
-        "{\"session_id\": 99, \"total_steps\": 5000, \"active_ms\": 6784000}";
+        "{\"session_id\": 99, "
+        "\"start_time\": \"2026-03-05 10:00:00\", "
+        "\"stop_time\": \"2026-03-05 11:30:00\", "
+        "\"duration\": 6784, "
+        "\"steps\": 5000}";
     writeFile(LITTLEFS, "/id.99_step.json", stepJson);
     Serial.println("[TEST] Written: /id.99_step.json");
 
-    // GPS file: id.99_gps.json
+    // GPS file: id.99_gps.json (SRS format)
     const char *gpsJson =
-        "[\n"
-        "  {\"lat\": 60.1699, \"lon\": 24.9384, \"timestamp\": \"2026-03-05 10:00:00\"},\n"
-        "  {\"lat\": 60.1705, \"lon\": 24.9390, \"timestamp\": \"2026-03-05 10:00:03\"},\n"
-        "  {\"lat\": 60.1712, \"lon\": 24.9398, \"timestamp\": \"2026-03-05 10:00:06\"},\n"
-        "  {\"lat\": 60.1720, \"lon\": 24.9410, \"timestamp\": \"2026-03-05 10:00:09\"},\n"
-        "  {\"lat\": 60.1728, \"lon\": 24.9425, \"timestamp\": \"2026-03-05 10:00:12\"},\n"
-        "  {\"end\": true}\n"
-        "]";
+        "{\"session_id\": 99, \"coords\": ["
+        "{\"lat\": 60.1699, \"lon\": 24.9384, \"timestamp\": \"2026-03-05 10:00:00\"}, "
+        "{\"lat\": 60.1705, \"lon\": 24.9390, \"timestamp\": \"2026-03-05 10:00:03\"}, "
+        "{\"lat\": 60.1712, \"lon\": 24.9398, \"timestamp\": \"2026-03-05 10:00:06\"}, "
+        "{\"lat\": 60.1720, \"lon\": 24.9410, \"timestamp\": \"2026-03-05 10:00:09\"}, "
+        "{\"lat\": 60.1728, \"lon\": 24.9425, \"timestamp\": \"2026-03-05 10:00:12\"}"
+        "]}";
     writeFile(LITTLEFS, "/id.99_gps.json", gpsJson);
     Serial.println("[TEST] Written: /id.99_gps.json");
 
@@ -261,20 +265,21 @@ void vStorageTask(void *pvParameters) {
         // Blocks until data arrives
         if (xQueueReceive(xGPSQueue, &dataPoint, portMAX_DELAY) == pdPASS) {
             
-            // 1. Save Coordinates to the JSON array file
+            // 1. Append coord to the GPS coords array
             String gpsPath = dataPoint.gpsfile;
-            snprintf(buffer, sizeof(buffer), 
-                     "  {\"lat\": %lf, \"lon\": %lf, \"timestamp\": \"%s\"},\n", 
+            snprintf(buffer, sizeof(buffer),
+                     "{\"lat\": %lf, \"lon\": %lf, \"timestamp\": \"%s\"},\n",
                      dataPoint.lat, dataPoint.lon, dataPoint.timestamp);
-            appendFile(LITTLEFS, gpsPath.c_str(), buffer); //
+            appendFile(LITTLEFS, gpsPath.c_str(), buffer);
 
-            // 2. Update the Metadata file with latest total steps
-            // We overwrite this file so it always has the latest total
+            // 2. Overwrite step file with latest totals (SRS format)
             String stepPath = dataPoint.stepfile;
-            char metaBuffer[128];
-            snprintf(metaBuffer, sizeof(metaBuffer), 
-                     "{\"session_id\": %u, \"total_steps\": %u, \"active_ms\": %u}", 
-                     dataPoint.id, step, totalActiveMillis);
+            uint32_t durationSec = totalActiveMillis / 1000;
+            char metaBuffer[256];
+            snprintf(metaBuffer, sizeof(metaBuffer),
+                     "{\"session_id\": %u, \"start_time\": \"%s\", "
+                     "\"stop_time\": \"\", \"duration\": %u, \"steps\": %u}",
+                     dataPoint.id, dataPoint.start_time, durationSec, step);
             writeFile(LITTLEFS, stepPath.c_str(), metaBuffer);
         }
     }
@@ -441,7 +446,7 @@ void loop()
 
     // Automated Timeout Logic
     if (displayIsOn && (millis() - lastActivityTime > screenTimeout)) {
-        watch->closeBL();
+        //watch->closeBL();
         displayIsOn = false;
     }
 
@@ -460,10 +465,8 @@ void loop()
             killHikTasks();
             xQueueReset(xGPSQueue);
 
-            // If there are unsent session files, start background BT sync
-            if (hasFiles(LITTLEFS)) {
-                startSyncTask();
-            }
+            // Start BT sync task — continuously searches for RPi
+            startSyncTask();
 
             lastState=state;
         }
@@ -484,6 +487,10 @@ void loop()
                     }
                     current_session=Session();
                     current_session.startNewSession();
+                    // Record session start time from RTC
+                    strlcpy(current_session.start_time,
+                            watch->rtc->formatDateTime(),
+                            sizeof(current_session.start_time));
                     step=0;
                     totalActiveMillis = 0;
                 }
@@ -570,16 +577,21 @@ void loop()
             killHikTasks();
             xQueueReset(xGPSQueue);
             
-            // 3. Close the JSON file format properly
+            // 3. Close the GPS coords array: remove trailing comma, close array and object
             String gpsPath = current_session.gpsfile;
-            appendFile(LITTLEFS, gpsPath.c_str(), "{\"end\": true}\n]");
-            
-            // 4. Update the Metadata file with the final step count
+            appendFile(LITTLEFS, gpsPath.c_str(), "]}");
+
+            // 4. Write final step file with stop_time and duration (SRS format)
             String stepPath = current_session.stepfile;
-            char metaBuffer[128];
-            snprintf(metaBuffer, sizeof(metaBuffer), 
-                     "{\"session_id\": %u, \"total_steps\": %u, \"active_ms\": %u}", 
-                     current_session.id, step, totalActiveMillis);
+            char stopTime[25];
+            strlcpy(stopTime, watch->rtc->formatDateTime(), sizeof(stopTime));
+            uint32_t durationSec = totalActiveMillis / 1000;
+            char metaBuffer[256];
+            snprintf(metaBuffer, sizeof(metaBuffer),
+                     "{\"session_id\": %u, \"start_time\": \"%s\", "
+                     "\"stop_time\": \"%s\", \"duration\": %u, \"steps\": %u}",
+                     current_session.id, current_session.start_time,
+                     stopTime, durationSec, step);
             writeFile(LITTLEFS, stepPath.c_str(), metaBuffer);
             
             // Show feedback
@@ -589,7 +601,7 @@ void loop()
             vTaskDelay(pdMS_TO_TICKS(3000));
             
             // 5. Go back to the home screen
-            state = SYNCING;
+            state = IDLE;
         }
         break;
     }

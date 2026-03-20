@@ -13,8 +13,8 @@
 #include "config.h"
 #include "utils.h"
 
-// BT Sync interval [ 30 s ]
-constexpr uint32_t BT_SYNC_INTERVAL_MS = 30000;
+// BT Sync interval [ 2 s for testing, change to 30000 for production ]
+constexpr uint32_t BT_SYNC_INTERVAL_MS = 2000;
 
 // Wait RPi ack [ 5 s ]
 constexpr uint32_t BT_ACK_TIMEOUT_MS = 5000;
@@ -90,67 +90,60 @@ bool btSendJson(const String &json, uint32_t ackTimeoutMs = BT_ACK_TIMEOUT_MS) {
 }
 
 
-// Background sync task: periodically checks for pending JSON files
-// and sends them to the RPi over Bluetooth with ACK-based deletion (SRS 3.1.2).
+// Background sync task: continuously searches for RPi via BT
+// and syncs pending JSON files when found (SRS FR-W4, 3.1.2).
+// Runs forever while hiking is not active — stopped by stopSyncTask().
 void vSyncTask(void *pvParameters) {
 
     for (;;) {
-        // Wait between sync attempts (SRS FR-W4: periodic BT check)
+        // Check every 30s for RPi connection and pending files
         vTaskDelay(pdMS_TO_TICKS(BT_SYNC_INTERVAL_MS));
 
-        // Exit task if no files are pending
+        // Nothing to send — keep searching anyway
         if (!hasFiles(LITTLEFS)) {
-            break;
-        }
-
-        // Skip this cycle if RPi is not connected
-        if (!btIsConnected()) {
             continue;
         }
 
-        // Iterate through all stored JSON files one at a time
+        // RPi not connected yet — keep searching
+        if (!btIsConnected()) {
+            Serial.println("[BT Sync] Searching for RPi...");
+            continue;
+        }
+
+        Serial.println("[BT Sync] RPi connected, starting file transfer");
+
+        // Send all pending files one at a time
         while (true) {
-            // Open filesystem root to find the next file
             File root = LITTLEFS.open("/");
             File file = root.openNextFile();
 
-            // No more files to send — sync complete
+            // No more files — done for now
             if (!file) {
                 root.close();
                 break;
             }
 
-            // Build the full path (LittleFS may or may not include leading '/')
             String rawName = String(file.name());
             String fullPath = rawName.startsWith("/") ? rawName : "/" + rawName;
-
-            // Read the entire file content into memory for transmission
             String content = file.readString();
             file.close();
             root.close();
 
-            // Send file content and wait for RPi ACK
+            // Send and wait for RPi ACK before deleting (SRS 3.1.2)
             if (btSendJson(content)) {
-                // ACK received — safe to delete the local file (SRS 3.1.2)
                 if (LITTLEFS.remove(fullPath.c_str())) {
                     Serial.printf("[BT Sync] Deleted after ACK: %s\n", fullPath.c_str());
                 } else {
                     Serial.printf("[BT Sync] Failed to delete: %s\n", fullPath.c_str());
                 }
             } else {
-                // No ACK — stop sending, retry next cycle
-                Serial.println("[BT Sync] No ACK received, will retry later");
+                Serial.println("[BT Sync] No ACK, will retry next cycle");
                 break;
             }
 
-            // Small delay between file transfers for BT stability
             vTaskDelay(pdMS_TO_TICKS(100));
         }
     }
-
-    // Task self-terminates when no files remain
-    xSyncTaskHandle = NULL;
-    vTaskDelete(NULL);
 }
 
 void startSyncTask() {
