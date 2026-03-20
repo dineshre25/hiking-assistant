@@ -3,7 +3,7 @@
 #include "gps.h"
 #include "display.h"
 #include "task.h"
-#include "bluetooth.h"  // BT sync: chunked send with ACK (SRS 3.1.2)
+#include "bluetooth.h" 
 
 
 
@@ -120,6 +120,33 @@ void initHikeWatch()
     return;
 }
 
+// Write dummy session files to LittleFS for testing BT sync to RPi.
+// Creates one step JSON and one GPS JSON matching SRS format.
+// Call once in setup() then comment out after testing.
+void createTestSessionFiles() {
+    Serial.println("[TEST] Writing dummy session files to LittleFS...");
+
+    // Step/metadata file: id.99_step.json
+    const char *stepJson =
+        "{\"session_id\": 99, \"total_steps\": 5000, \"active_ms\": 6784000}";
+    writeFile(LITTLEFS, "/id.99_step.json", stepJson);
+    Serial.println("[TEST] Written: /id.99_step.json");
+
+    // GPS file: id.99_gps.json
+    const char *gpsJson =
+        "[\n"
+        "  {\"lat\": 60.1699, \"lon\": 24.9384, \"timestamp\": \"2026-03-05 10:00:00\"},\n"
+        "  {\"lat\": 60.1705, \"lon\": 24.9390, \"timestamp\": \"2026-03-05 10:00:03\"},\n"
+        "  {\"lat\": 60.1712, \"lon\": 24.9398, \"timestamp\": \"2026-03-05 10:00:06\"},\n"
+        "  {\"lat\": 60.1720, \"lon\": 24.9410, \"timestamp\": \"2026-03-05 10:00:09\"},\n"
+        "  {\"lat\": 60.1728, \"lon\": 24.9425, \"timestamp\": \"2026-03-05 10:00:12\"},\n"
+        "  {\"end\": true}\n"
+        "]";
+    writeFile(LITTLEFS, "/id.99_gps.json", gpsJson);
+    Serial.println("[TEST] Written: /id.99_gps.json");
+
+    Serial.println("[TEST] Done. Sync task will pick these up.");
+}
 
 void saveIdToFile(uint16_t id)
 {
@@ -383,6 +410,11 @@ void setup()
     state = IDLE;
 
     SerialBT.begin("Hiking Watch");
+
+    // >>> TEST: write dummy JSON files then sync via BT <<<
+    // Comment this out after testing!
+    createTestSessionFiles();
+
     //wipeAllData();
 }
 
