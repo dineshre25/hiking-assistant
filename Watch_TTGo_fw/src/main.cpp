@@ -3,6 +3,7 @@
 #include "gps.h"
 #include "display.h"
 #include "task.h"
+#include "bluetooth.h"
 
 
 
@@ -552,7 +553,7 @@ void loop()
             killHikTasks();
             xQueueReset(xGPSQueue);
             lastState=state;
-
+            startSyncTask();
         }
                 
         
@@ -637,7 +638,8 @@ void loop()
                 // Check RESUME button area
                 if (x >= 40 && x <= 200 && y >= 160 && y <= 210) {
                     lastResumeTime = millis();   // Restart the stopwatch
-                    state = START_HIK;           // Go back to the active hiking screen
+                    state = START_HIK; 
+                    stopSyncTask();          // Go back to the active hiking screen
                     while(watch->getTouch(x,y)){
                         vTaskDelay(pdMS_TO_TICKS(20));
                     }
@@ -685,7 +687,7 @@ void loop()
             vTaskDelay(pdMS_TO_TICKS(3000));
             
             // 5. Go back to the home screen
-            state = SYNCING;
+            state = IDLE;
         }
         break;
     }
