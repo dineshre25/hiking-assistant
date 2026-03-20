@@ -105,9 +105,8 @@ void vSyncTask(void *pvParameters) {
         }
 
         // RPi not connected yet — keep searching
-        if (!btIsConnected()) {
-            // Optional: comment out the print below if it spams the serial monitor too much
-            Serial.println("[BT Sync] Searching for RPi..."); 
+        if (!SerialBT.hasClient()) {
+            // This forces the Watch to broadcast its presence more aggressively
             continue;
         }
 
@@ -127,7 +126,7 @@ void vSyncTask(void *pvParameters) {
                 handshakeOk = true;
                 break;
             }
-            vTaskDelay(pdMS_TO_TICKS(10));
+            vTaskDelay(pdMS_TO_TICKS(25));
         }
 
         if (!handshakeOk) {
@@ -180,6 +179,12 @@ void vSyncTask(void *pvParameters) {
 
 
 void startSyncTask() {
+    if (!SerialBT.begin("HikeWatchC")) {
+        Serial.println("Bluetooth init failed! Restarting...");
+        vTaskDelay(pdMS_TO_TICKS(200));
+        ESP.restart(); // Hardware reset if BT stack won't start
+    }
+    Serial.println("BT Device Ready: HikeWatchC");
     if (xSyncTaskHandle == NULL) {
         xTaskCreatePinnedToCore(
             vSyncTask,          // Task function
@@ -199,6 +204,8 @@ void stopSyncTask() {
         vTaskDelete(xSyncTaskHandle);
         xSyncTaskHandle = NULL;
     }
+    SerialBT.disconnect();
+    SerialBT.end();
 }
 
 

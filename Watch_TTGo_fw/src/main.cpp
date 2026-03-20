@@ -208,11 +208,7 @@ void vStepTask(void *pvParameters){
     }
 }
 
-void vGNSSTask(void *pvParameters) {
-    while (GNSS->available()) {
-        gps->encode(GNSS->read()); 
-    }
-}
+
 void vGPSTask(void *pvParameters) {
     const TickType_t xFrequency = pdMS_TO_TICKS(5000); 
     TickType_t xLastWakeTime = xTaskGetTickCount();
@@ -220,9 +216,6 @@ void vGPSTask(void *pvParameters) {
 
     for (;;) {
         vTaskDelayUntil(&xLastWakeTime, xFrequency);
-
-        
-
         gpsSats = gps->satellites.value();
 
         // 3. Handle RTC Sync with SANITY CHECK
@@ -397,9 +390,12 @@ void startHikTasks() {
     } else vTaskResume(xDisplayHikeStatusTaskHandle);
 
     if (xStorageTaskHandle == NULL) {
-        xTaskCreatePinnedToCore(vStorageTask, "StorageTask", 4096, NULL, 3, &xStorageTaskHandle, 0);
+        xTaskCreatePinnedToCore(vStorageTask, "StorageTask", 4096, NULL, 2, &xStorageTaskHandle, 0);
     }else vTaskResume(xStorageTaskHandle);
 
+    if(xGNSSTaskHandle == NULL){
+        xTaskCreatePinnedToCore(vGNSSTask, "GNSSTask", 1024,NULL, 3, &xGNSSTaskHandle, 1);
+    }else vTaskResume(xGNSSTaskHandle);
 }
 
 
@@ -507,7 +503,7 @@ void setup()
     
     state = IDLE;
 
-    SerialBT.begin("HikeWatchC");
+    SerialBT.end();
     //wipeAllData();
 }
 
@@ -554,6 +550,7 @@ void loop()
             xQueueReset(xGPSQueue);
             lastState=state;
             startSyncTask();
+
         }
                 
         

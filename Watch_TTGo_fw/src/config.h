@@ -36,6 +36,7 @@ TaskHandle_t xGPSTaskHandle = NULL;
 TaskHandle_t xStepTaskHandle = NULL;
 TaskHandle_t xStorageTaskHandle = NULL;
 TaskHandle_t xDisplayHikeStatusTaskHandle = NULL;
+TaskHandle_t xGNSSTaskHandle= NULL;
 
 // Bluetooth sync task handle (used by bluetooth.h)
 TaskHandle_t xSyncTaskHandle = NULL;

@@ -30,6 +30,10 @@ void killHikTasks(){
         vTaskDelete(xDisplayHikeStatusTaskHandle); // Kill the task
         xDisplayHikeStatusTaskHandle = NULL;       // Reset handle to prevent accidental reuse
     }
+    if(xGNSSTaskHandle != NULL){
+        vTaskDelete(xGNSSTaskHandle); // Kill the task
+        xGNSSTaskHandle = NULL;       // Reset handle to prevent accidental reuse
+    }
     vTaskDelay(pdMS_TO_TICKS(500));
     if (xStorageTaskHandle != NULL) {
         vTaskDelete(xStorageTaskHandle); // Kill the task
