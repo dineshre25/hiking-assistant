@@ -13,7 +13,7 @@ void startSensors() {
 void stopSensors() {
     sensor->disableAccel();
     watch->turnOffGPS();
-
+    gpsHardwareReady = false;
 }
 
 void killHikTasks(){

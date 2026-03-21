@@ -54,8 +54,10 @@ bool probe_gps()
 {
     if (!Quectel_L76X_Probe(GNSS)) {
         //print smth
+        gpsHardwareReady = false;
         return false;
     }
+    gpsHardwareReady = false;
     return true;
 }
 

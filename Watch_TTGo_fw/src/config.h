@@ -27,6 +27,7 @@ SemaphoreHandle_t xGuiSemaphore;
 //GPS
 TinyGPSPlus *gps = nullptr;
 HardwareSerial *GNSS = NULL;
+extern bool gpsHardwareReady;
 
 //FSM state
 enum SystemState { IDLE, START_HIK, PAUSED_HIK ,STOP_HIK, SYNCING }; // to complete

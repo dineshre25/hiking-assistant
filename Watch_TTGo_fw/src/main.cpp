@@ -9,7 +9,7 @@ uint32_t Session::current_id = 0;
 
 //GPS variables
 volatile uint32_t gpsSats = 0;
-
+bool gpsHardwareReady = false;
 
 // FSM states
 volatile SystemState state = IDLE;
@@ -271,6 +271,7 @@ void vDisplayHikeStatusTask(void *pvParameters) {
 
 void vStatusTask(void *pvParameters) {
     char statusBuf[64];
+    static bool gpsIconVisible = true;
     for (;;) {
         RTC_Date now = watch->rtc->getDateTime();
         int battery = watch->power->getBattPercentage();
@@ -282,6 +283,32 @@ void vStatusTask(void *pvParameters) {
             watch->tft->fillRect(0, 0, 240, 25, TFT_DARKGREY);
             watch->tft->setTextFont(2);
             watch->tft->setTextColor(TFT_WHITE);
+
+            // --- GPS ICON LOGIC ---
+            if (!gpsHardwareReady) {
+                // Hardware Error (Static Red)
+                watch->tft->setTextColor(TFT_RED);
+                watch->tft->drawString("GPS!", 185, 5); 
+            } 
+            else if (state == START_HIK && gps->satellites.value() == 0) {
+                // ONLY BLINK in START_HIK state if there is no fix
+                if (gpsIconVisible) {
+                    watch->tft->setTextColor(TFT_YELLOW);
+                    watch->tft->drawString("GPS", 185, 5);
+                }
+                gpsIconVisible = !gpsIconVisible; 
+            } 
+            else if (gps->satellites.value() > 0) {
+                // FIXED (Static Green) - Show this in any state if fixed
+                watch->tft->setTextColor(TFT_GREEN);
+                watch->tft->drawString("GPS", 185, 5);
+                gpsIconVisible = true; 
+            }
+            else {
+                // In IDLE/PAUSED/SYNC with no fix: Stay static dim or hidden
+                watch->tft->setTextColor(TFT_LIGHTGREY);
+                watch->tft->drawString("GPS", 185, 5);
+            }
 
             // Format: HH:MM DD/MM/YYYY S:X B:XX%+
             // Added %s at the end for the charging '+' symbol
