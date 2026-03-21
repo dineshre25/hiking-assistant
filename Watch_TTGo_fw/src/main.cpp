@@ -4,6 +4,7 @@
 #include "display.h"
 #include "task.h"
 #include "bluetooth.h"
+
 // Initialize static member of session
 uint32_t Session::current_id = 0;
 
@@ -209,7 +210,7 @@ void vStorageTask(void *pvParameters) {
                 last_processed_id = dataPoint.id;
             } else {
                 snprintf(buffer, sizeof(buffer),
-                         ",\n  {\"lat\": %.6f, \"lon\": %.6f, \"timestamp\": \"%s\"}",
+                         ",{\"lat\": %.6f, \"lon\": %.6f, \"timestamp\": \"%s\"}",
                          dataPoint.lat, dataPoint.lon, dataPoint.timestamp);
             }
             appendFile(LITTLEFS, gpsPath.c_str(), buffer);
@@ -441,6 +442,20 @@ void loop()
                 state = SYNCING;
                 break;
             }
+
+            /* For the RTOS. 
+                1.Comment out state transition above 
+                2. Uncomment code below
+                3. Comment out SYNCING part of the FSM
+            */
+
+            /* RTOS UNCOMMENT
+            if (hasSessionFiles() && !syncCancelled && xSyncTaskHandle == NULL) {
+                xTaskCreatePinnedToCore(vSyncTask, "SyncTask", 4096, NULL, 2,
+                &xSyncTaskHandle, 0);
+            } 
+            */
+
             syncCancelled = false;
             */
 
@@ -453,7 +468,17 @@ void loop()
         if(displayIsOn){
             if (watch->getTouch(x, y)) {
                 if (y >= 25 && y <= 130) {
-                    state = START_HIK; // Transition the FSM
+                    if (y >= 25 && y <= 130) {
+
+                        // RTOS UNCOMMENT
+                        /*
+                        if (xSyncTaskHandle != NULL) {
+                            vTaskDelete(xSyncTaskHandle);
+                            xSyncTaskHandle = NULL;
+                            SerialBT.disconnect();
+                        }
+                        */
+                        state = START_HIK; // Transition the FSM
 
                     while(watch->getTouch(x,y)){
                         vTaskDelay(pdMS_TO_TICKS(20));
@@ -547,7 +572,7 @@ void loop()
 
             // 3. Close the JSON file format properly
             String gpsPath = current_session.gpsfile;
-            appendFile(LITTLEFS, gpsPath.c_str(), "\n] }");
+            appendFile(LITTLEFS, gpsPath.c_str(), "]}");
 
             // 4. Update the Metadata file with the final step count
             String stepPath = current_session.stepfile;

@@ -1,5 +1,7 @@
 /*
  * File: bluetooth.h
+ *
+ * AI Used to detect bugs and comment code - 21/03/2026 JS
 */
 #ifndef _BLUETOOTH_H_
 #define _BLUETOOTH_H_
@@ -80,31 +82,52 @@ bool bt_send_file(const char *path) {
 
 /*
  * bt_sync_all(dir)
- * Iterates all files in the given LittleFS directory and sends each
- * one using bt_send_file(). Files are deleted only after a confirmed
+ * Iterates all files in the given LittleFS directory. Files are deleted only after a confirmed
  * ACK — failed transfers are kept on disk for retry on the next sync.
  */
-void bt_sync_all(const char *dir) {
-    File root = LITTLEFS.open(dir);
-    if (!root || !root.isDirectory()) {
-        return;
-    }
+  void bt_sync_all(const char *dir) {
+      File root = LITTLEFS.open(dir);
+      if (!root || !root.isDirectory()) {
+          return;
+      }
 
-    File entry = root.openNextFile();
-    while (entry) {
-        if (!entry.isDirectory()) {
-            String name = entry.name();
-            if (name.endsWith("_step.json") || name.endsWith("_gps.json")) {
-                bool ok = bt_send_file(entry.path());
-                if (ok) {
-                    LITTLEFS.remove(entry.path());
-                }
-            }
-        }
-        entry = root.openNextFile();
-    }
-    SerialBT.disconnect();
-    SerialBT.end();
-}
+      // send step file first
+      File entry = root.openNextFile();
+      while (entry) {
+          if (!entry.isDirectory()) {
+              String name = entry.name();
+              if (name.endsWith("_step.json")) {
+                  bool ok = bt_send_file(entry.path());
+                  if (ok) {
+                      LITTLEFS.remove(entry.path());
+                      delay(100); // Give some time to delete the file
+                  }
+              }
+          }
+          entry = root.openNextFile();
+      }
+      root.close();
+
+      // send gps file
+      root = LITTLEFS.open(dir);
+      if (!root || !root.isDirectory()) {
+          return;
+      }
+      entry = root.openNextFile();
+      while (entry) {
+          if (!entry.isDirectory()) {
+              String name = entry.name();
+              if (name.endsWith("_gps.json")) {
+                  bool ok = bt_send_file(entry.path());
+                  if (ok) {
+                      LITTLEFS.remove(entry.path());
+                      delay(100);
+                  }
+              }
+          }
+          entry = root.openNextFile();
+      }
+      root.close();
+  }
 
 #endif // _BLUETOOTH_H_

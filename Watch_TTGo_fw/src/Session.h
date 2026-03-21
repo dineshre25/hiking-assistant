@@ -45,7 +45,7 @@ public:
         
         // Write the new JSON root object and array start
         char buffer[64];
-        snprintf(buffer, sizeof(buffer), "{ \"session_id\": %u, \"coords\": [\n", id);
+        snprintf(buffer, sizeof(buffer), "{ \"session_id\": %u, \"coords\": [", id);
         writeFile(LITTLEFS, gpsfile.c_str(), buffer);
     }
 
