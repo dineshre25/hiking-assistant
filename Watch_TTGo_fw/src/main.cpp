@@ -233,7 +233,7 @@ void vStorageTask(void *pvParameters) {
                 last_processed_id = dataPoint.id;
             } else {
                 snprintf(buffer, sizeof(buffer),
-                         ",\n  {\"lat\": %.6f, \"lon\": %.6f, \"timestamp\": \"%s\"}",
+                         ",{\"lat\": %.6f, \"lon\": %.6f, \"timestamp\": \"%s\"}",
                          dataPoint.lat, dataPoint.lon, dataPoint.timestamp);
             }
             appendFile(LITTLEFS, gpsPath.c_str(), buffer);
@@ -546,7 +546,7 @@ void loop()
 
             // 3. Close the JSON file format properly
             String gpsPath = current_session.gpsfile;
-            appendFile(LITTLEFS, gpsPath.c_str(), "\n] }");
+            appendFile(LITTLEFS, gpsPath.c_str(), "]}");
 
             // 4. Update the Metadata file with the final step count
             String stepPath = current_session.stepfile;
