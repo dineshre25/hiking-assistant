@@ -3,16 +3,9 @@
 #include "gps.h"
 #include "display.h"
 #include "task.h"
-
-
-
+#include "bluetooth.h"
 // Initialize static member of session
 uint32_t Session::current_id = 0;
-
-// Check if Bluetooth configs are enabled
-#if !defined(CONFIG_BT_ENABLED) || !defined(CONFIG_BLUEDROID_ENABLED)
-#error Bluetooth is not enabled! Please run `make menuconfig` to and enable it
-#endif
 
 //variables
 volatile uint32_t gpsSats = 0;
@@ -37,25 +30,22 @@ bool displayIsOn = true;
 //Hikking Duration
 uint32_t totalActiveMillis = 0;
 uint32_t lastResumeTime = 0;
-//for pauses : 
+//for pauses :
 //totalActiveMillis += (millis() - lastResumeTime);
 
 Session current_session;
-
 
 volatile bool irqButton = false;
 
 bool sessionStored = false;
 bool sessionSent = false;
 
-
-
 uint32_t last = 0;
 uint32_t updateTimeout = 0;
 
 void initPower() {
     auto power = watch->power;
-    power->adc1Enable(AXP202_VBUS_VOL_ADC1 | AXP202_VBUS_CUR_ADC1 | 
+    power->adc1Enable(AXP202_VBUS_VOL_ADC1 | AXP202_VBUS_CUR_ADC1 |
                       AXP202_BATT_CUR_ADC1 | AXP202_BATT_VOL_ADC1, true);
 
     // Force power to the GPS L76K chip
@@ -76,21 +66,21 @@ void initHikeWatch()
     cfg.range = BMA4_ACCEL_RANGE_2G;
     cfg.bandwidth = BMA4_ACCEL_NORMAL_AVG4;
     cfg.perf_mode = BMA4_CONTINUOUS_MODE;
-    
+
     // Configure IMU
-    sensor->accelConfig(cfg);    
+    sensor->accelConfig(cfg);
     // Enable BMA423 step count feature
     sensor->enableAccel();
     sensor->enableFeature(BMA423_STEP_CNTR, true);
     // Reset steps
     sensor->resetStepCounter();
-    
+
     // Turn on step interrupt
     pinMode(BMA423_INT1, INPUT);
     attachInterrupt(BMA423_INT1, [] {
         // Set interrupt to set irq value to 1
         step_irq = true;
-    }, RISING); 
+    }, RISING);
     sensor->enableStepCountInterrupt();
     sensor->disableAccel();
 
@@ -99,7 +89,7 @@ void initHikeWatch()
     // If battery died OR year is corrupted (like 2092), force a reset
     if (!watch->rtc->isValid() || checkDate.year < 2025 || checkDate.year > 2030) {
         // Force baseline to today's date in Finland
-        watch->rtc->setDateTime(2026, 3, 19, 13, 21, 22); 
+        watch->rtc->setDateTime(2026, 3, 19, 13, 21, 22);
     }
     watch->rtc->syncToSystem();
 
@@ -119,42 +109,6 @@ void initHikeWatch()
 
     return;
 }
-
-/*
-void sendDataBT(fs::FS &fs, const char * path)
-{
-    //Sends data via SerialBT 
-    fs::File file = fs.open(path);
-    if(!file || file.isDirectory()){
-        Serial.println("- failed to open file for reading");
-        return;
-    }
-    Serial.println("- read from file:");
-    while(file.available()){
-        SerialBT.write(file.read());
-    }
-    file.close();
-}
-
-
-void sendSessionBT()
-{
-    // Read session and send it via SerialBT
-    watch->tft->fillRect(0, 0, 240, 240, TFT_BLACK);
-    watch->tft->drawString("Sending session", 20, 80);
-    watch->tft->drawString("to Hub", 80, 110);
-
-    // Sending session id
-    sendDataBT(LITTLEFS, current_session.gpsfile.c_str());
-    SerialBT.write(';');
-    // Sending steps
-    sendDataBT(LITTLEFS, current_session.stepfile.c_str());
-    SerialBT.write(';');
-   
-    // Send connection termination char
-    SerialBT.write('\n');
-}
-*/
 
 void saveIdToFile(uint16_t id)
 {
@@ -202,28 +156,27 @@ void vStepTask(void *pvParameters){
                 rlst =  sensor->readInterrupt();
             } while (!rlst);
             if (sensor->isStepCounter()) step=sensor->getCounter();
-            dist=step*0.000762;       
+            dist=step*0.000762;
         }
     }
 }
 
-
 void vGPSTask(void *pvParameters) {
-    const TickType_t xFrequency = pdMS_TO_TICKS(5000); 
+    const TickType_t xFrequency = pdMS_TO_TICKS(5000);
     TickType_t xLastWakeTime = xTaskGetTickCount();
     static bool timeSynced = false;
 
     for (;;) {
         vTaskDelayUntil(&xLastWakeTime, xFrequency);
 
-        
+
 
         gpsSats = gps->satellites.value();
 
         // 3. Handle RTC Sync with SANITY CHECK
         if (!timeSynced && gpsSats >= 4 && gps->time.isValid() && gps->date.isValid()) {
             int year = gps->date.year();
-            
+
             // Only sync if the year makes sense (Finland 2026)
             if (year >= 2025 && year <= 2030) {
                 int month = gps->date.month();
@@ -235,7 +188,7 @@ void vGPSTask(void *pvParameters) {
                 if (hour >= 24) { hour -= 24; day += 1; }
 
                 watch->rtc->setDateTime(year, month, day, hour, min, sec);
-                timeSynced = true; 
+                timeSynced = true;
                 Serial.printf("RTC Synced to GPS! Date: %02d/%02d/%04d\n", day, month, year);
             } else {
                 Serial.println("GPS Time Invalid (Century Error), waiting for better fix...");
@@ -265,37 +218,37 @@ void vStorageTask(void *pvParameters) {
     uint32_t last_processed_id = 0; // Tracks new sessions
 
     for (;;) {
-        vTaskDelay(pdMS_TO_TICKS(200)); 
-        
+        vTaskDelay(pdMS_TO_TICKS(200));
+
         if (xQueueReceive(xGPSQueue, &dataPoint, portMAX_DELAY) == pdPASS) {
-            
+
             // 1. Save Coordinates to the JSON array
             String gpsPath = dataPoint.gpsfile;
-            
+
             // If it's a new session, no comma. Otherwise, add a comma!
             if (dataPoint.id != last_processed_id) {
-                snprintf(buffer, sizeof(buffer), 
-                         "  {\"lat\": %.6f, \"lon\": %.6f, \"timestamp\": \"%s\"}", 
+                snprintf(buffer, sizeof(buffer),
+                         "  {\"lat\": %.6f, \"lon\": %.6f, \"timestamp\": \"%s\"}",
                          dataPoint.lat, dataPoint.lon, dataPoint.timestamp);
                 last_processed_id = dataPoint.id;
             } else {
-                snprintf(buffer, sizeof(buffer), 
-                         ",\n  {\"lat\": %.6f, \"lon\": %.6f, \"timestamp\": \"%s\"}", 
+                snprintf(buffer, sizeof(buffer),
+                         ",\n  {\"lat\": %.6f, \"lon\": %.6f, \"timestamp\": \"%s\"}",
                          dataPoint.lat, dataPoint.lon, dataPoint.timestamp);
             }
-            appendFile(LITTLEFS, gpsPath.c_str(), buffer); 
+            appendFile(LITTLEFS, gpsPath.c_str(), buffer);
 
             // 2. Update the Metadata file with latest stats
             String stepPath = dataPoint.stepfile;
             char metaBuffer[256];
-            
+
             uint32_t durationSec = totalActiveMillis / 1000;
-            
+
             // Overwrites the file with the exact requested format
-            snprintf(metaBuffer, sizeof(metaBuffer), 
-                     "{ \"session_id\": %u, \"start_time\": \"%s\", \"stop_time\": \"%s\", \"duration\": %u, \"steps\": %u, \"distance\": %.2f}", 
+            snprintf(metaBuffer, sizeof(metaBuffer),
+                     "{ \"session_id\": %u, \"start_time\": \"%s\", \"stop_time\": \"%s\", \"duration\": %u, \"steps\": %u, \"distance\": %.2f}",
                      dataPoint.id, dataPoint.start_time, dataPoint.timestamp, durationSec, step, dist);
-            
+
             writeFile(LITTLEFS, stepPath.c_str(), metaBuffer);
         }
     }
@@ -305,16 +258,16 @@ void vDisplayHikeStatusTask(void *pvParameters) {
     for (;;) {
         // Only update if we are in a state that shows live data
         if (state == START_HIK) {
-            
+
             // 1. Calculate safe time values
             uint32_t currentSessionMs = totalActiveMillis + (millis() - lastResumeTime);
-            uint32_t tSecs = currentSessionMs / 1000; 
+            uint32_t tSecs = currentSessionMs / 1000;
 
             // 2. Lock the Screen for drawing
             if (xSemaphoreTake(xTFTMutex, portMAX_DELAY) == pdTRUE) {
-                
+
                 // Clear the data area (avoid flickering the whole screen)
-                watch->tft->fillRect(45, 70, 180, 80, TFT_BLACK); 
+                watch->tft->fillRect(45, 70, 180, 80, TFT_BLACK);
                 watch->tft->setTextFont(4);
                 watch->tft->setTextColor(TFT_WHITE);
 
@@ -328,15 +281,15 @@ void vDisplayHikeStatusTask(void *pvParameters) {
 
                 // Draw Formatted Time (HH:MM:SS)
                 watch->tft->setCursor(45, 130);
-                watch->tft->printf("Time: %02u:%02u:%02u", 
+                watch->tft->printf("Time: %02u:%02u:%02u",
                                     (tSecs/3600), (tSecs%3600)/60, (tSecs%60));
 
                 xSemaphoreGive(xTFTMutex);
             }
         }
-        
+
         // Refresh every 1 second (1000ms) for stability
-        vTaskDelay(pdMS_TO_TICKS(1000)); 
+        vTaskDelay(pdMS_TO_TICKS(1000));
     }
 }
 
@@ -347,20 +300,20 @@ void vStatusTask(void *pvParameters) {
         int battery = watch->power->getBattPercentage();
         bool isCharging = watch->power->isChargeing(); // Brought this back
 
-        if (battery > 100) battery = 0; 
+        if (battery > 100) battery = 0;
 
         if (xSemaphoreTake(xTFTMutex, portMAX_DELAY) == pdTRUE) {
-            watch->tft->fillRect(0, 0, 240, 25, TFT_DARKGREY); 
+            watch->tft->fillRect(0, 0, 240, 25, TFT_DARKGREY);
             watch->tft->setTextFont(2);
             watch->tft->setTextColor(TFT_WHITE);
-        
-            // Format: HH:MM DD/MM/YYYY S:X B:XX%+ 
+
+            // Format: HH:MM DD/MM/YYYY S:X B:XX%+
             // Added %s at the end for the charging '+' symbol
-            snprintf(statusBuf, sizeof(statusBuf), "%02d:%02d %02d/%02d/%04d S:%u B:%d%%%s", 
-                     now.hour, now.minute, 
-                     now.day, now.month, now.year, 
+            snprintf(statusBuf, sizeof(statusBuf), "%02d:%02d %02d/%02d/%04d S:%u B:%d%%%s",
+                     now.hour, now.minute,
+                     now.day, now.month, now.year,
                      gpsSats, battery, isCharging ? "+" : "");
-            
+
             watch->tft->drawString(statusBuf, 2, 5);
             xSemaphoreGive(xTFTMutex);
         }
@@ -383,11 +336,11 @@ void startHikTasks() {
     }else vTaskResume(xGPSTaskHandle);
 
     if (xStepTaskHandle == NULL) {
-        xTaskCreatePinnedToCore(vStepTask, "StepTask", 4096, NULL, 2, &xStepTaskHandle, 1); 
+        xTaskCreatePinnedToCore(vStepTask, "StepTask", 4096, NULL, 2, &xStepTaskHandle, 1);
     }else vTaskResume(xStepTaskHandle);
 
     if (xDisplayHikeStatusTaskHandle == NULL) {
-        xTaskCreatePinnedToCore(vDisplayHikeStatusTask, "DisplayHikeStatusTask", 2048, NULL, 1, 
+        xTaskCreatePinnedToCore(vDisplayHikeStatusTask, "DisplayHikeStatusTask", 2048, NULL, 1,
                                     &xDisplayHikeStatusTaskHandle, 1);
     } else vTaskResume(xDisplayHikeStatusTaskHandle);
 
@@ -397,75 +350,15 @@ void startHikTasks() {
 
 }
 
-
-void sendAllDataBT() {
+bool hasSessionFiles() {
     File root = LITTLEFS.open("/");
-    File file = root.openNextFile();
-    
-    while(file) {
-        // 1. Send start marker and filename
-        SerialBT.printf("START_FILE:%s\n", file.name());
-        
-        // 2. Stream content
-        while(file.available()){
-            SerialBT.write(file.read());
-        }
-        
-        // 3. Send end marker
-        SerialBT.println("\nEND_FILE");
-        file = root.openNextFile();
-    }
-    SerialBT.println("ALL_SYNC_COMPLETE");
+    if (!root || !root.isDirectory()) return false;
+    File entry = root.openNextFile();
+    bool found = (entry);
+    if (entry) entry.close();
+    root.close();
+    return found;
 }
-
-void sendAndDestroyAllDataBT() {
-    while (true) {
-        File root = LITTLEFS.open("/");
-        File file = root.openNextFile();
-
-        if (!file) {
-            root.close();
-            break; // No more files left
-        }
-
-        // 1. Get the filename and ensure it has a leading slash for removal
-        String rawName = String(file.name());
-        String fullPath = rawName.startsWith("/") ? rawName : "/" + rawName;
-
-        // 2. Send marker and filename to Python
-        SerialBT.printf("START_FILE:%s\n", rawName.c_str());
-
-        // 3. Stream content
-        while (file.available()) {
-            SerialBT.write(file.read());
-            // Add a tiny delay every 64 bytes to prevent buffer overflow
-            if (file.position() % 64 == 0) {
-                vTaskDelay(pdMS_TO_TICKS(10)); 
-            }
-        }
-
-        // 4. Send end marker
-        SerialBT.println("\nEND_FILE");
-        SerialBT.flush();
-        
-        file.close(); 
-        root.close(); // Close root before deleting to stay safe
-
-        // 5. Delete using the FULL path (with the slash)
-        
-        if (LITTLEFS.remove(fullPath.c_str())) {
-            Serial.print("Deleted: ");
-            Serial.println(fullPath);
-        } else {
-            Serial.print("Failed to delete: ");
-            Serial.println(fullPath);
-        }
-
-        vTaskDelay(pdMS_TO_TICKS(100)); // Slightly longer delay for BT stability
-    }
-    SerialBT.println("ALL_SYNC_COMPLETE");
-}
-
 
 void setup()
 {
@@ -479,14 +372,12 @@ void setup()
     sensor = watch->bma;
     gps = watch->gps;
     GNSS = watch->hwSerial;
-    //power = watch->power;
-    //rtc = watch->rtc;
 
-    
     initHikeWatch();
     init_gps();
 
-    //PCT and time 
+
+    //PCT and time
     xTFTMutex = xSemaphoreCreateMutex();
     xTaskCreatePinnedToCore(vStatusTask, "StatusBar", 2048, NULL, 1, NULL, 1);
 
@@ -499,10 +390,9 @@ void setup()
     // Enable the Power Key (PEK) Short Press Interrupt
     watch->power->enableIRQ(AXP202_PEK_SHORTPRESS_IRQ, true);
     watch->power->clearIRQ();
-    
+
     state = IDLE;
 
-    SerialBT.begin("HikeWatchC");
     //wipeAllData();
 }
 
@@ -526,14 +416,13 @@ void loop()
         }
         watch->power->clearIRQ();
     }
-
     // Automated Timeout Logic
     if (displayIsOn && (millis() - lastActivityTime > screenTimeout)) {
         //watch->closeBL();
         displayIsOn = false;
     }
-
     // implement the FSM seperately using RTOS tasks and queues, this is just a sketch of the main loop
+    static bool syncCancelled = false;
     switch (state)
     {
     case IDLE:
@@ -547,24 +436,31 @@ void loop()
             drawStartButton();
             killHikTasks();
             xQueueReset(xGPSQueue);
+
+            // If session files exist and sync wasn't just cancelled, go to sync
+            if (hasSessionFiles() && !syncCancelled) {
+                state = SYNCING;
+                break;
+            }
+            syncCancelled = false;
+
             lastState=state;
 
         }
-                
-        
+
         int16_t x, y;
         if(displayIsOn){
             if (watch->getTouch(x, y)) {
-                if (x >= 40 && x <= 200 && y >= 160 && y <= 210) {
-                        //Serial.println("Touch: START Button");
+                if (y >= 25 && y <= 130) {
                     state = START_HIK; // Transition the FSM
+
                     while(watch->getTouch(x,y)){
                         vTaskDelay(pdMS_TO_TICKS(20));
                     }
                     current_session=Session();
                     auto now = watch->rtc->getDateTime();
                     char startTs[25];
-                    snprintf(startTs, sizeof(startTs), "%04d-%02d-%02d %02d:%02d:%02d", 
+                    snprintf(startTs, sizeof(startTs), "%04d-%02d-%02d %02d:%02d:%02d",
                              now.year, now.month, now.day, now.hour, now.minute, now.second);
                     current_session.startNewSession(startTs);
                     step = 0;
@@ -572,23 +468,19 @@ void loop()
 
                 }
             }
-
         }
-        
-           
         break;
     }
     case START_HIK:
     {
-        
         /* Hiking session initalisation */
         if(lastState!=state){
             drawActivityGUI();
             startHikTasks();
             lastResumeTime = millis();
-            lastState=state;            
+            lastState=state;
         }
-        
+
         if(displayIsOn){
             int16_t x, y;
             if (watch->getTouch(x, y)) { //
@@ -601,17 +493,15 @@ void loop()
                 }
                 // Check STOP Button (130, 180 to 220, 230)
                 else if (x >= 130 && x <= 220 && y >= 180 && y <= 230) {
-                    state = STOP_HIK; // Switch State 
+                    state = STOP_HIK; // Switch State
                     killHikTasks();
                     while(watch->getTouch(x,y)){
                         vTaskDelay(pdMS_TO_TICKS(20));
                     }
                 }
-            } 
+            }
         }
-        
-        
-        break;        
+        break;
     }
     case PAUSED_HIK:
     {
@@ -620,10 +510,10 @@ void loop()
         if(lastState != state){
             // 1. Calculate the active time up to this exact moment
             totalActiveMillis += (millis() - lastResumeTime);
-            
+
             // 2. Freeze tasks and turn off sensors
-           // suspendHikTasks(); 
-            drawPausedGUI();            
+           // suspendHikTasks();
+            drawPausedGUI();
             lastState = state;
         }
 
@@ -640,7 +530,7 @@ void loop()
                 }
             }
         }
-        
+
         break;
     }
     case STOP_HIK:
@@ -649,57 +539,75 @@ void loop()
         if(lastState != state){
             // 1. Finalize the active time
             totalActiveMillis += (millis() - lastResumeTime);
-            
+
             // 2. Kill tasks and turn off sensors to free memory
             killHikTasks();
             xQueueReset(xGPSQueue);
-            
+
             // 3. Close the JSON file format properly
             String gpsPath = current_session.gpsfile;
             appendFile(LITTLEFS, gpsPath.c_str(), "\n] }");
-            
+
             // 4. Update the Metadata file with the final step count
             String stepPath = current_session.stepfile;
             char metaBuffer[256];
-            
+
             uint32_t durationSec = totalActiveMillis / 1000;
-            
+
             RTC_Date now = watch->rtc->getDateTime();
             char stopTs[25];
-            snprintf(stopTs, sizeof(stopTs), "%04d-%02d-%02d %02d:%02d:%02d", 
+            snprintf(stopTs, sizeof(stopTs), "%04d-%02d-%02d %02d:%02d:%02d",
                      now.year, now.month, now.day, now.hour, now.minute, now.second);
-            
-            snprintf(metaBuffer, sizeof(metaBuffer), 
-                     "{ \"session_id\": %u, \"start_time\": \"%s\", \"stop_time\": \"%s\", \"duration\": %u, \"steps\": %u, \"distance\": %.2f}", 
+
+            snprintf(metaBuffer, sizeof(metaBuffer),
+                     "{ \"session_id\": %u, \"start_time\": \"%s\", \"stop_time\": \"%s\", \"duration\": %u, \"steps\": %u, \"distance\": %.2f}",
                      current_session.id, current_session.start_time, stopTs, durationSec, step, dist);
             writeFile(LITTLEFS, stepPath.c_str(), metaBuffer);
-            
+
             // Show feedback
             watch->tft->fillScreen(TFT_BLACK);
             watch->tft->setTextColor(TFT_WHITE);
             watch->tft->drawString("Session Saved!", 45, 100, 4);
             vTaskDelay(pdMS_TO_TICKS(3000));
-            
+
             // 5. Go back to the home screen
-            state = SYNCING;
+            state = IDLE;
+            lastActivityTime = millis();
         }
         break;
     }
     case SYNCING:
     {
-        if(lastState != state) {
-            lastState = state;
-            if (xSemaphoreTake(xTFTMutex, portMAX_DELAY) == pdTRUE) {
-                watch->tft->fillScreen(TFT_BLUE);
-                watch->tft->drawString("Backup & Clearing...", 20, 100, 4);
-                xSemaphoreGive(xTFTMutex);
-            }
+        if (lastState != state) {
+            watch->tft->fillScreen(TFT_BLACK);
+            watch->tft->setTextColor(TFT_WHITE, TFT_BLACK);
+            watch->tft->drawString("Waiting for", 50, 80, 4);
+            watch->tft->drawString("connection...", 40, 120, 4);
 
-            sendAndDestroyAllDataBT(); // The new "Clean" sync
-            
-            state = IDLE;
-            
+            bt_init();
+            lastState = state;
         }
+
+        // check if client connected and sent 'c'
+        if (bt_check_handshake()) {
+            watch->tft->fillScreen(TFT_BLACK);
+            watch->tft->drawString("Syncing...", 60, 100, 4);
+            bt_sync_all("/");
+            watch->tft->drawString("Done!", 90, 140, 4);
+            vTaskDelay(pdMS_TO_TICKS(2000));
+            SerialBT.disconnect();
+            state = IDLE;
+            lastActivityTime = millis();
+        }
+
+        // Cancel with power button (display off = back to IDLE)
+        if (!displayIsOn) {
+            SerialBT.disconnect();
+            syncCancelled = true;
+            state = IDLE;
+            lastActivityTime = millis();
+        }
+
         break;
     }
     default:
@@ -710,5 +618,3 @@ void loop()
     }
     }
 }
-
-
