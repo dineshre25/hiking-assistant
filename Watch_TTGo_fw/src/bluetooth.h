@@ -93,9 +93,12 @@ void bt_sync_all(const char *dir) {
     File entry = root.openNextFile();
     while (entry) {
         if (!entry.isDirectory()) {
-            bool ok = bt_send_file(entry.path());
-            if (ok) {
-                LITTLEFS.remove(entry.path());
+            String name = entry.name();
+            if (name.endsWith("_step.json") || name.endsWith("_gps.json") || name == "id.txt") {
+                bool ok = bt_send_file(entry.path());
+                if (ok) {
+                    LITTLEFS.remove(entry.path());
+                }
             }
         }
         entry = root.openNextFile();
