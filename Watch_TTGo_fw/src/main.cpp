@@ -7,8 +7,9 @@
 // Initialize static member of session
 uint32_t Session::current_id = 0;
 
-//variables
+//GPS variables
 volatile uint32_t gpsSats = 0;
+
 
 // FSM states
 volatile SystemState state = IDLE;
@@ -107,37 +108,11 @@ void initHikeWatch()
     //touch panel
     pinMode(TOUCH_INT, INPUT);
 
+
+
     return;
 }
 
-void saveIdToFile(uint16_t id)
-{
-    char buffer[10];
-    itoa(id, buffer, 10);
-    writeFile(LITTLEFS, "/id.txt", buffer);
-}
-
-void saveStepsToFile(uint32_t step_count)
-{
-    char buffer[10];
-    itoa(step_count, buffer, 10);
-    writeFile(LITTLEFS, "/steps.txt", buffer);
-}
-
-void saveDistanceToFile(float distance)
-{
-    char buffer[10];
-    itoa(distance, buffer, 10);
-    writeFile(LITTLEFS, "/distance.txt", buffer);
-}
-
-void deleteSession()
-{
-    deleteFile(LITTLEFS, "/id.txt");
-    deleteFile(LITTLEFS, "/distance.txt");
-    deleteFile(LITTLEFS, "/steps.txt");
-    deleteFile(LITTLEFS, "/coord.txt");
-}
 
 void vStepTask(void *pvParameters){
     const TickType_t xFrequency = pdMS_TO_TICKS(4000); // 4 seconds
@@ -166,12 +141,16 @@ void vGPSTask(void *pvParameters) {
     TickType_t xLastWakeTime = xTaskGetTickCount();
     static bool timeSynced = false;
 
+    while(!probe_gps()){
+        vTaskDelay(pdMS_TO_TICKS(500));
+    }
+
     for (;;) {
         vTaskDelayUntil(&xLastWakeTime, xFrequency);
         gpsSats = gps->satellites.value();
 
         // 3. Handle RTC Sync with SANITY CHECK
-        if (!timeSynced && gpsSats >= 4 && gps->time.isValid() && gps->date.isValid()) {
+        if (!timeSynced && gpsSats >= 3 && gps->time.isValid() && gps->date.isValid()) {
             int year = gps->date.year();
 
             // Only sync if the year makes sense (Finland 2026)
@@ -194,7 +173,7 @@ void vGPSTask(void *pvParameters) {
 
         double lat = 0.0, lon = 0.0;
         char timeStr[25];
-        if (gps->location.isValid()) {
+        if (gps->location.isValid() && gps->location.isUpdated()) {
             lat = gps->location.lat();
             lon = gps->location.lng();
             snprintf(timeStr, sizeof(timeStr), "%04d-%02d-%02d %02d:%02d:%02d",
@@ -320,34 +299,32 @@ void vStatusTask(void *pvParameters) {
 
 void startHikTasks() {
     startSensors();
+    if(xGNSSTaskHandle == NULL){
+        xTaskCreate(vGNSSTask, "GNSSTask", 1024,NULL, 4, &xGNSSTaskHandle);
+    }else vTaskResume(xGNSSTaskHandle);
     if (xGPSTaskHandle == NULL) {
-        xTaskCreatePinnedToCore(
+        xTaskCreate(
                 vGPSTask,               // Function name
                 "GPSTask",              // Name for debugging
                 4096,                   // Stack size (bytes)
                 NULL,                   // Parameter to pass
                 3,                      // Priority (higher = more urgent)
-                &xGPSTaskHandle,     // Pointer to the handle
-                1                       // Core ID (0 or 1)
+                &xGPSTaskHandle     // Pointer to the handle
             );
     }else vTaskResume(xGPSTaskHandle);
 
     if (xStepTaskHandle == NULL) {
-        xTaskCreatePinnedToCore(vStepTask, "StepTask", 4096, NULL, 2, &xStepTaskHandle, 1);
+        xTaskCreate(vStepTask, "StepTask", 4096, NULL, 2, &xStepTaskHandle);
     }else vTaskResume(xStepTaskHandle);
 
-    if (xDisplayHikeStatusTaskHandle == NULL) {
-        xTaskCreatePinnedToCore(vDisplayHikeStatusTask, "DisplayHikeStatusTask", 2048, NULL, 1, 
-                                    &xDisplayHikeStatusTaskHandle, 0);
-    } else vTaskResume(xDisplayHikeStatusTaskHandle);
-
     if (xStorageTaskHandle == NULL) {
-        xTaskCreatePinnedToCore(vStorageTask, "StorageTask", 4096, NULL, 2, &xStorageTaskHandle, 0);
+        xTaskCreate(vStorageTask, "StorageTask", 4096, NULL, 2, &xStorageTaskHandle);
     }else vTaskResume(xStorageTaskHandle);
 
-    if(xGNSSTaskHandle == NULL){
-        xTaskCreatePinnedToCore(vGNSSTask, "GNSSTask", 1024,NULL, 3, &xGNSSTaskHandle, 0);
-    }else vTaskResume(xGNSSTaskHandle);
+    if (xDisplayHikeStatusTaskHandle == NULL) {
+        xTaskCreate(vDisplayHikeStatusTask, "DisplayHikeStatusTask", 2048, NULL, 1, 
+                                    &xDisplayHikeStatusTaskHandle);
+    } else vTaskResume(xDisplayHikeStatusTaskHandle);
 }
 
 bool hasSessionFiles() {
@@ -375,6 +352,7 @@ void setup()
 
     initHikeWatch();
     init_gps();
+    Session::loadLastSessionId();
 
 
     //PCT and time
@@ -431,19 +409,18 @@ void loop()
         /* Initial stage */
         //Basic interface
         if(lastState!=state){
-            watch->tft->fillScreen(TFT_BLACK);
-            watch->tft->setTextFont(4);
-            watch->tft->setTextColor(TFT_WHITE, TFT_BLACK);
             drawStartButton();
             killHikTasks();
             xQueueReset(xGPSQueue);
 
             // If session files exist and sync wasn't just cancelled, go to sync
+            /*
             if (hasSessionFiles() && !syncCancelled) {
                 state = SYNCING;
                 break;
             }
             syncCancelled = false;
+            */
 
             lastState=state;
             // startSyncTask();

@@ -30,6 +30,13 @@ public:
     // Modified to accept start time and format JSON header
     void startNewSession(const char* start_ts) {
         current_id++; 
+
+        File f = LITTLEFS.open("/last_id.txt", FILE_WRITE);
+        if (f) {
+            f.print(current_id);
+            f.close();
+        }
+
         id = current_id; // Update local instance ID
         gpsfile = "/id."+String(id)+"_gps.json";
         stepfile = "/id."+String(id)+"_step.json";
@@ -47,6 +54,21 @@ public:
         lon = ln; 
         strlcpy(this->timestamp, ts, sizeof(this->timestamp));
     }
+
+    static void loadLastSessionId() {
+    if (LITTLEFS.exists("/last_id.txt")) {
+        File f = LITTLEFS.open("/last_id.txt", FILE_READ);
+        if (f) {
+            String idStr = f.readString();
+            Session::current_id = idStr.toInt();
+            f.close();
+            Serial.printf("Restored Session ID: %u\n", Session::current_id);
+        }
+    } else {
+        Session::current_id = 0;
+        Serial.println("No previous ID found, starting at 0");
+    }
+}
 };
 
 

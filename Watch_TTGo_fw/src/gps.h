@@ -47,14 +47,26 @@ void init_gps()
     gps = watch->gps;
     //watch->turnOffGPS();
 
+    
+}
+
+bool probe_gps()
+{
     if (!Quectel_L76X_Probe(GNSS)) {
         //print smth
+        return false;
     }
+    return true;
 }
 
 void vGNSSTask(void *pvParameters) {
-    while (GNSS->available()) {
-        gps->encode(GNSS->read()); 
+    for(;;){
+        while (GNSS->available()) {
+            int r = GNSS->read();
+            //Serial.write(r);
+            gps->encode(r); 
+        }  
+        vTaskDelay(pdMS_TO_TICKS(20));
     }
 }
 

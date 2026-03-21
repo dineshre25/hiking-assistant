@@ -12,12 +12,11 @@ void startSensors() {
 
 void stopSensors() {
     sensor->disableAccel();
-    //watch->turnOffGPS();
+    watch->turnOffGPS();
 
 }
 
 void killHikTasks(){
-    stopSensors();
     if (xGPSTaskHandle != NULL) {
         vTaskDelete(xGPSTaskHandle); // Kill the task
         xGPSTaskHandle = NULL;       // Reset handle to prevent accidental reuse
@@ -39,6 +38,7 @@ void killHikTasks(){
         vTaskDelete(xStorageTaskHandle); // Kill the task
         xStorageTaskHandle = NULL;       // Reset handle to prevent accidental reuse
     }
+    stopSensors();
 }
 
 void suspendHikTasks() {
@@ -46,6 +46,7 @@ void suspendHikTasks() {
     if (xGPSTaskHandle != NULL) vTaskSuspend(xGPSTaskHandle);
     if (xStepTaskHandle != NULL) vTaskSuspend(xStepTaskHandle);
     if (xDisplayHikeStatusTaskHandle != NULL) vTaskSuspend(xDisplayHikeStatusTaskHandle);
+    if(xGNSSTaskHandle != NULL) vTaskSuspend(xGNSSTaskHandle);
     
     // Turn off hardware to save power while paused
     stopSensors(); 
@@ -59,6 +60,7 @@ void resumeHikTasks() {
     if (xGPSTaskHandle != NULL) vTaskResume(xGPSTaskHandle);
     if (xStepTaskHandle != NULL) vTaskResume(xStepTaskHandle);
     if(xDisplayHikeStatusTaskHandle != NULL) vTaskResume(xDisplayHikeStatusTaskHandle);
+    if(xGNSSTaskHandle != NULL) vTaskResume(xGNSSTaskHandle);
 }
 
 
