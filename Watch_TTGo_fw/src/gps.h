@@ -63,7 +63,7 @@ void vGNSSTask(void *pvParameters) {
     for(;;){
         while (GNSS->available()) {
             int r = GNSS->read();
-            //Serial.write(r);
+            Serial.write(r);
             gps->encode(r); 
         }  
         vTaskDelay(pdMS_TO_TICKS(20));

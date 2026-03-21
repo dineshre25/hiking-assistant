@@ -398,7 +398,7 @@ void loop()
     // Automated Timeout Logic
     if (displayIsOn && (millis() - lastActivityTime > screenTimeout)) {
         //watch->closeBL();
-        displayIsOn = false;
+        //displayIsOn = false;
     }
     // implement the FSM seperately using RTOS tasks and queues, this is just a sketch of the main loop
     static bool syncCancelled = false;

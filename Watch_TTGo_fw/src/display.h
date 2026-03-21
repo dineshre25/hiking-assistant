@@ -14,6 +14,7 @@ void drawStartButton() {
         tft->drawString("START", 75, 60, 4);
         tft->drawString("HIKE", 85, 90, 4);
         xSemaphoreGive(xTFTMutex);
+        
     }
 }
 
