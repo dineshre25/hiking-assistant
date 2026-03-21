@@ -443,6 +443,20 @@ void loop()
                 state = SYNCING;
                 break;
             }
+
+            /* For the RTOS. 
+                1.Comment out state transition above 
+                2. Uncomment code below
+                3. Comment out SYNCING part of the FSM
+            */
+
+            /* RTOS UNCOMMENT
+            if (hasSessionFiles() && !syncCancelled && xSyncTaskHandle == NULL) {
+                xTaskCreatePinnedToCore(vSyncTask, "SyncTask", 4096, NULL, 1,
+                &xSyncTaskHandle, 0);
+            } 
+            */
+
             syncCancelled = false;
 
             lastState=state;
@@ -453,7 +467,17 @@ void loop()
         if(displayIsOn){
             if (watch->getTouch(x, y)) {
                 if (y >= 25 && y <= 130) {
-                    state = START_HIK; // Transition the FSM
+                    if (y >= 25 && y <= 130) {
+
+                        // RTOS UNCOMMENT
+                        /*
+                        if (xSyncTaskHandle != NULL) {
+                            vTaskDelete(xSyncTaskHandle);
+                            xSyncTaskHandle = NULL;
+                            SerialBT.disconnect();
+                        }
+                        */
+                        state = START_HIK; // Transition the FSM
 
                     while(watch->getTouch(x,y)){
                         vTaskDelay(pdMS_TO_TICKS(20));
