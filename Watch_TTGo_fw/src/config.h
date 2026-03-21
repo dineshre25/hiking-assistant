@@ -28,7 +28,7 @@ SemaphoreHandle_t xGuiSemaphore;
 //GPS
 TinyGPSPlus *gps = nullptr;
 HardwareSerial *GNSS = NULL;
-extern bool gpsHardwareReady;
+extern uint8_t gpsReady;
 
 //FSM state
 enum SystemState { IDLE, START_HIK, PAUSED_HIK ,STOP_HIK}; // to complete
@@ -47,6 +47,9 @@ extern BluetoothSerial SerialBT;
 
 //semaphore
 SemaphoreHandle_t xTFTMutex = NULL;
+
+// Display
+extern TFT_eSprite *statusBar;
 
 
 

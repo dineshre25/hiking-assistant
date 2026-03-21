@@ -173,7 +173,7 @@ void xBTTask(void *pvParameters) {
 
 void StartBTTask(){
     if (xBTTaskHandle == NULL) {
-        xTaskCreate(xBTTask, "BTTask",2048, NULL, 3, &xBTTaskHandle);
+        xTaskCreate(xBTTask, "BTTask", 4096, NULL, 3, &xBTTaskHandle);
     }else {
         vTaskResume(xBTTaskHandle);
     }

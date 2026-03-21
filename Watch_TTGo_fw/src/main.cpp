@@ -10,7 +10,7 @@ uint32_t Session::current_id = 0;
 
 //GPS variables
 volatile uint32_t gpsSats = 0;
-bool gpsHardwareReady = false;
+uint8_t gpsReady = 0;
 
 // FSM states
 volatile SystemState state = IDLE;
@@ -28,6 +28,7 @@ volatile bool step_irq=false;
 uint32_t lastActivityTime = 0;
 const uint32_t screenTimeout = 30000; // 30 seconds
 bool displayIsOn = true;
+TFT_eSprite *statusBar;
 
 //Hikking Duration
 uint32_t totalActiveMillis = 0;
@@ -109,27 +110,23 @@ void initHikeWatch()
     //touch panel
     pinMode(TOUCH_INT, INPUT);
 
-
-
     return;
 }
 
 
 void vStepTask(void *pvParameters){
-    const TickType_t xFrequency = pdMS_TO_TICKS(4000); // 4 seconds
+    const TickType_t xFrequency = pdMS_TO_TICKS(4000); 
     TickType_t xLastWakeTime = xTaskGetTickCount();
     sensor->enableAccel();
     sensor->resetStepCounter();
     for(;;){
         vTaskDelayUntil(&xLastWakeTime, xFrequency);
-        //read step count
         if (step_irq) {
             step_irq = false;
             bool  rlst;
             do {
-                // Read the BMA423 interrupt status,
-                // need to wait for it to return to true before continuing
-                rlst =  sensor->readInterrupt();
+                rlst = sensor->readInterrupt();
+                if(!rlst) vTaskDelay(pdMS_TO_TICKS(10)); // FIXED: Prevents Watchdog Freeze!
             } while (!rlst);
             if (sensor->isStepCounter()) step=sensor->getCounter();
             dist=step*0.000762;
@@ -145,6 +142,11 @@ void vGPSTask(void *pvParameters) {
     while(!probe_gps()){
         vTaskDelay(pdMS_TO_TICKS(500));
     }
+
+    if(xGNSSTaskHandle == NULL){
+        xTaskCreate(vGNSSTask, "GNSSTask", 2048, NULL, 2, &xGNSSTaskHandle);
+    }else vTaskResume(xGNSSTaskHandle);
+
 
     for (;;) {
         vTaskDelayUntil(&xLastWakeTime, xFrequency);
@@ -175,6 +177,7 @@ void vGPSTask(void *pvParameters) {
         double lat = 0.0, lon = 0.0;
         char timeStr[25];
         if (gps->location.isValid() && gps->location.isUpdated()) {
+            gpsReady = 2;
             lat = gps->location.lat();
             lon = gps->location.lng();
             snprintf(timeStr, sizeof(timeStr), "%04d-%02d-%02d %02d:%02d:%02d",
@@ -192,17 +195,12 @@ void vGPSTask(void *pvParameters) {
 void vStorageTask(void *pvParameters) {
     Session dataPoint;
     char buffer[256];
-    uint32_t last_processed_id = 0; // Tracks new sessions
+    uint32_t last_processed_id = 0; 
 
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(500)); 
-        
         if (xQueueReceive(xGPSQueue, &dataPoint, portMAX_DELAY) == pdPASS) {
 
-            // 1. Save Coordinates to the JSON array
-            String gpsPath = dataPoint.gpsfile;
-
-            // If it's a new session, no comma. Otherwise, add a comma!
             if (dataPoint.id != last_processed_id) {
                 snprintf(buffer, sizeof(buffer),
                          "  {\"lat\": %.6f, \"lon\": %.6f, \"timestamp\": \"%s\"}",
@@ -213,59 +211,41 @@ void vStorageTask(void *pvParameters) {
                          ",{\"lat\": %.6f, \"lon\": %.6f, \"timestamp\": \"%s\"}",
                          dataPoint.lat, dataPoint.lon, dataPoint.timestamp);
             }
-            appendFile(LITTLEFS, gpsPath.c_str(), buffer);
+            appendFile(LITTLEFS, dataPoint.gpsfile, buffer); // FIXED string path
 
-            // 2. Update the Metadata file with latest stats
-            String stepPath = dataPoint.stepfile;
             char metaBuffer[256];
-
             uint32_t durationSec = totalActiveMillis / 1000;
-
-            // Overwrites the file with the exact requested format
             snprintf(metaBuffer, sizeof(metaBuffer),
                      "{ \"session_id\": %u, \"start_time\": \"%s\", \"stop_time\": \"%s\", \"duration\": %u, \"steps\": %u, \"distance\": %.2f}",
                      dataPoint.id, dataPoint.start_time, dataPoint.timestamp, durationSec, step, dist);
-
-            writeFile(LITTLEFS, stepPath.c_str(), metaBuffer);
+            writeFile(LITTLEFS, dataPoint.stepfile, metaBuffer); // FIXED string path
         }
     }
 }
 
 void vDisplayHikeStatusTask(void *pvParameters) {
     for (;;) {
-        // Only update if we are in a state that shows live data
-        if (state == START_HIK) {
-
-            // 1. Calculate safe time values
+        if (state == START_HIK && displayIsOn) {
             uint32_t currentSessionMs = totalActiveMillis + (millis() - lastResumeTime);
             uint32_t tSecs = currentSessionMs / 1000;
 
-            // 2. Lock the Screen for drawing
             if (xSemaphoreTake(xTFTMutex, portMAX_DELAY) == pdTRUE) {
-
-                // Clear the data area (avoid flickering the whole screen)
-                watch->tft->fillRect(45, 70, 180, 80, TFT_BLACK);
+                // FIXED: Removed fillRect. Added Background color and string padding!
                 watch->tft->setTextFont(4);
-                watch->tft->setTextColor(TFT_WHITE);
+                watch->tft->setTextColor(TFT_WHITE, TFT_BLACK); 
 
-                // Draw Steps
                 watch->tft->setCursor(45, 70);
-                watch->tft->printf("Steps: %u", step);
+                watch->tft->printf("Steps: %u       ", step);
 
-                // Draw Distance
                 watch->tft->setCursor(45, 100);
-                watch->tft->printf("Dist: %.2f km", dist);
+                watch->tft->printf("Dist: %.2f km   ", dist);
 
-                // Draw Formatted Time (HH:MM:SS)
                 watch->tft->setCursor(45, 130);
-                watch->tft->printf("Time: %02u:%02u:%02u",
-                                    (tSecs/3600), (tSecs%3600)/60, (tSecs%60));
+                watch->tft->printf("Time: %02u:%02u:%02u   ", (tSecs/3600), (tSecs%3600)/60, (tSecs%60));
 
                 xSemaphoreGive(xTFTMutex);
             }
         }
-
-        // Refresh every 1 second (1000ms) for stability
         vTaskDelay(pdMS_TO_TICKS(900)); 
     }
 }
@@ -273,86 +253,89 @@ void vDisplayHikeStatusTask(void *pvParameters) {
 void vStatusTask(void *pvParameters) {
     char statusBuf[64];
     static bool toggle = true;
+    
     for (;;) {
-        RTC_Date now = watch->rtc->getDateTime();
-        int battery = watch->power->getBattPercentage();
-        bool isCharging = watch->power->isChargeing(); // Brought this back
+        if(displayIsOn){
+            RTC_Date now = watch->rtc->getDateTime();
+            int battery = watch->power->getBattPercentage();
+            bool isCharging = watch->power->isChargeing();
+            if (battery > 100) battery = 0;
 
-        if (battery > 100) battery = 0;
+            if (xSemaphoreTake(xTFTMutex, portMAX_DELAY) == pdTRUE) {
+                // Draw background to Sprite to prevent flickering
+                statusBar->fillRect(0, 0, 240, 25, TFT_DARKGREY);
+                statusBar->setTextFont(2);
+                statusBar->setTextColor(TFT_WHITE);
 
-        if (xSemaphoreTake(xTFTMutex, portMAX_DELAY) == pdTRUE) {
-            watch->tft->fillRect(0, 0, 240, 25, TFT_DARKGREY);
-            watch->tft->setTextFont(2);
-            watch->tft->setTextColor(TFT_WHITE);
-
-            // Format: HH:MM DD/MM/YYYY S:X B:XX%+
-            // Added %s at the end for the charging '+' symbol
-            if (state == START_HIK || state == PAUSED_HIK) {
-                snprintf(statusBuf, sizeof(statusBuf), "%02d:%02d  %02d/%02d/%04d  B:%d%%%s  S:%u",
-                         now.hour, now.minute, now.day, now.month, now.year, 
-                         battery, isCharging ? "+" : "", gpsSats);
-            } else {
-                snprintf(statusBuf, sizeof(statusBuf), "%02d:%02d  %02d/%02d/%04d  B:%d%%%s",
-                         now.hour, now.minute, now.day, now.month, now.year, 
-                         battery, isCharging ? "+" : "");
-            }
-            watch->tft->drawString(statusBuf, 2, 5);
-
-            if (state == START_HIK || state == PAUSED_HIK) {
-                if (!gpsHardwareReady) {
-                    if (toggle) drawLocationIcon(215, 12, TFT_YELLOW); // Blinking Yellow
+                // Format status string (HH:MM DD/MM/YYYY B:XX% S:X)
+                if (state == START_HIK || state == PAUSED_HIK) {
+                    snprintf(statusBuf, sizeof(statusBuf), "%02d:%02d  %02d/%02d/%04d  B:%d%%%s  S:%u",
+                            now.hour, now.minute, now.day, now.month, now.year, 
+                            battery, isCharging ? "+" : "", gpsSats);
                 } else {
-                    drawLocationIcon(215, 12, TFT_GREEN); // Solid Green
+                    snprintf(statusBuf, sizeof(statusBuf), "%02d:%02d  %02d/%02d/%04d  B:%d%%%s",
+                            now.hour, now.minute, now.day, now.month, now.year, 
+                            battery, isCharging ? "+" : "");
                 }
-            } 
-            // --- Bluetooth Icon Logic ---
-            int iconX = 210;
-            int iconY = 5;
+                statusBar->drawString(statusBuf, 2, 5);
 
-            if (btState == 1) { // SEARCHING
-                if (toggle) {
-                    watch->tft->setTextColor(TFT_BLUE, TFT_DARKGREY);
-                    watch->tft->drawString("BT", iconX, iconY, 2);
-                } else {
-                    // Draw nothing or dark text to create the "blink"
-                    watch->tft->setTextColor(TFT_DARKGREY, TFT_DARKGREY);
-                    watch->tft->drawString("BT", iconX, iconY, 2);
+                // --- GPS ICON LOGIC (3 STAGES) ---
+                if (state == START_HIK || state == PAUSED_HIK) {
+                    if (gpsReady == 0) {
+                        // STAGE 0: Probing Hardware -> Blink Blue
+                        if (toggle) drawLocationIconSprite(215, 12, TFT_BLUE); 
+                    } 
+                    else if (gpsReady == 1) {
+                        // STAGE 1: Hardware Ready, Searching for Sats -> Blink Green
+                        if (toggle) drawLocationIconSprite(215, 12, TFT_GREEN);
+                    } 
+                    else if (gpsReady == 2) {
+                        // STAGE 2: Location Fix Acquired -> Steady Green
+                        drawLocationIconSprite(215, 12, TFT_GREEN);
+                    }
+                } 
+                else if (state == IDLE) {
+                    // Bluetooth Icon Logic for IDLE state
+                    int iconX = 210;
+                    if (btState == 1) { // SEARCHING
+                        statusBar->setTextColor(toggle ? TFT_BLUE : TFT_DARKGREY, TFT_DARKGREY);
+                        statusBar->drawString("BT", iconX, 5, 2);
+                    } else if (btState == 2) { // CONNECTED
+                        statusBar->setTextColor(TFT_GREEN, TFT_DARKGREY);
+                        statusBar->drawString("BT", iconX, 5, 2);
+                    } else if (btState == 0) { // OFF/DISCONNECTED
+                        statusBar->setTextColor(TFT_RED, TFT_DARKGREY);
+                        statusBar->drawString("BT", iconX, 5, 2);
+                    }
                 }
-            } 
-            else if (btState == 2) { // CONNECTED
-                watch->tft->setTextColor(TFT_GREEN, TFT_DARKGREY);
-                watch->tft->drawString("BT", iconX, iconY, 2);
-            } 
-            else { // OFF (btState == 0)
-                watch->tft->setTextColor(TFT_RED, TFT_DARKGREY);
-                watch->tft->drawString("BT", iconX, iconY, 2);
+
+                // Push Sprite to screen
+                statusBar->pushSprite(0, 0);
+
+                toggle = !toggle;
+                xSemaphoreGive(xTFTMutex);
             }
-            toggle = !toggle;
-
-            xSemaphoreGive(xTFTMutex);
         }
-        vTaskDelay(pdMS_TO_TICKS(1000));
+        vTaskDelay(pdMS_TO_TICKS(500)); // Faster 500ms delay for smoother blinking
     }
 }
 
+
 void startHikTasks() {
     startSensors();
-    if(xGNSSTaskHandle == NULL){
-        xTaskCreate(vGNSSTask, "GNSSTask", 1024,NULL, 4, &xGNSSTaskHandle);
-    }else vTaskResume(xGNSSTaskHandle);
     if (xGPSTaskHandle == NULL) {
         xTaskCreate(
                 vGPSTask,               // Function name
                 "GPSTask",              // Name for debugging
                 4096,                   // Stack size (bytes)
                 NULL,                   // Parameter to pass
-                3,                      // Priority (higher = more urgent)
+                2,                      // Priority (higher = more urgent)
                 &xGPSTaskHandle     // Pointer to the handle
             );
     }else vTaskResume(xGPSTaskHandle);
 
     if (xStepTaskHandle == NULL) {
-        xTaskCreate(vStepTask, "StepTask", 4096, NULL, 2, &xStepTaskHandle);
+        xTaskCreate(vStepTask, "StepTask", 2048, NULL, 2, &xStepTaskHandle);
     }else vTaskResume(xStepTaskHandle);
 
     if (xStorageTaskHandle == NULL) {
@@ -376,17 +359,16 @@ void setup()
     //Receive objects for easy writing
     tft = watch->tft;
     sensor = watch->bma;
-    gps = watch->gps;
-    GNSS = watch->hwSerial;
 
     initHikeWatch();
-    init_gps();
     Session::loadLastSessionId();
 
 
     //PCT and time
+    statusBar = new TFT_eSprite(watch->tft);
+    statusBar->createSprite(240, 25);
     xTFTMutex = xSemaphoreCreateMutex();
-    xTaskCreatePinnedToCore(vStatusTask, "StatusBar", 2048, NULL, 1, NULL, 0);
+    xTaskCreate(vStatusTask, "StatusBar", 4096, NULL, 1, NULL);
 
     //Init queue
     xGPSQueue = xQueueCreate(10, sizeof(Session));
@@ -426,15 +408,16 @@ void loop()
     }
 
     //Touch to wake up
-    int16_t tx, ty;
-    if (!displayIsOn && watch->getTouch(tx, ty)) {
+    int16_t x, y;
+    if (!displayIsOn && watch->getTouch(x, y)) {
         watch->openBL(); // Turn backlight on
-        displayIsOn = true;
-        lastActivityTime = millis(); // Reset timeout timer
         
-        // Brief delay to prevent the wake-up touch from 
-        // immediately triggering a button on the UI
-        vTaskDelay(pdMS_TO_TICKS(200)); 
+        while(watch->getTouch(x,y)){
+            vTaskDelay(pdMS_TO_TICKS(20));
+        }
+        displayIsOn = true;
+        lastActivityTime = millis();
+        vTaskDelay(pdMS_TO_TICKS(50)); 
     }
 
     // Automated Timeout Logic
@@ -456,12 +439,8 @@ void loop()
 
             if (hasSessionFiles()) {
                 StartBTTask();
-                break;
             }      
-
             lastState=state;
-            // startSyncTask();
-
         }
 
         int16_t x, y;
@@ -491,10 +470,10 @@ void loop()
     {
         /* Hiking session initalisation */
         if(lastState!=state){
+            lastState=state;
             drawActivityGUI();
             startHikTasks();
             lastResumeTime = millis();
-            lastState=state;
         }
 
         if(displayIsOn){
@@ -525,13 +504,14 @@ void loop()
         /* Hiking session ongoing */
         //USE vTaskSuspend and vTaskResume
         if(lastState != state){
+            lastState = state;
             // 1. Calculate the active time up to this exact moment
             totalActiveMillis += (millis() - lastResumeTime);
 
             // 2. Freeze tasks and turn off sensors
            // suspendHikTasks();
             drawPausedGUI();
-            lastState = state;
+            
         }
 
         if(displayIsOn){

@@ -5,7 +5,7 @@
 
 
 void drawStartButton() {
-    if (xSemaphoreTake(xTFTMutex, portMAX_DELAY) == pdTRUE) {
+    
         watch->tft->fillScreen(TFT_BLACK);
         watch->tft->setTextFont(4);
         watch->tft->setTextColor(TFT_WHITE, TFT_BLACK);
@@ -13,13 +13,11 @@ void drawStartButton() {
         tft->setTextColor(TFT_BLACK);
         tft->drawString("START", 75, 60, 4);
         tft->drawString("HIKE", 85, 90, 4);
-        xSemaphoreGive(xTFTMutex);
         
-    }
 }
 
 void drawActivityGUI() {
-    if (xSemaphoreTake(xTFTMutex, portMAX_DELAY) == pdTRUE) {
+    
         watch->tft->fillScreen(TFT_BLACK);
         
         // Draw PAUSE Button (Yellow) - Left Side
@@ -35,12 +33,10 @@ void drawActivityGUI() {
         // Static Labels for Data
         watch->tft->setTextColor(TFT_WHITE, TFT_BLACK);
         watch->tft->drawString("ACTIVITY", 10, 30, 4);
-        xSemaphoreGive(xTFTMutex);
-    }
 }
 
 void drawPausedGUI() {
-    if (xSemaphoreTake(xTFTMutex, portMAX_DELAY) == pdTRUE) {
+    
         // Draw Paused Interface
         watch->tft->fillScreen(TFT_BLACK);
         watch->tft->setTextColor(TFT_YELLOW);
@@ -50,28 +46,15 @@ void drawPausedGUI() {
         watch->tft->fillRect(40, 160, 160, 50, TFT_GREEN); 
         watch->tft->setTextColor(TFT_BLACK);
         watch->tft->drawString("RESUME", 85, 175, 2);
-        xSemaphoreGive(xTFTMutex);
-    }
 }
 
-void handleTouchButtons(SystemState &state) {
-    int16_t x, y;
-    if (watch->getTouch(x, y)) { // Returns true if screen is touched
-        // If state is IDLE, check the "START" button area
-        if (state == IDLE) {
-            if (x >= 40 && x <= 200 && y >= 160 && y <= 210) {
-                state = START_HIK; // SWITCH STATE
-                Serial.println("State Changed to ACTIVITY via Touch");
-            }
-        }
-        // If state is ACTIVITY, you could check for a "STOP" button area
-        else if (state == START_HIK) {
-            if (x >= 40 && x <= 200 && y >= 160 && y <= 210) {
-                state = STOP_HIK; // SWITCH STATE
-                Serial.println("State Changed to IDLE via Touch");
-            }
-        }
-    }
+
+
+// Update your icon function to draw on the sprite instead of the tft
+void drawLocationIconSprite(int16_t x, int16_t y, uint16_t color) {
+    statusBar->fillCircle(x, y - 4, 5, color);
+    statusBar->fillCircle(x, y - 4, 2, TFT_DARKGREY);
+    statusBar->fillTriangle(x - 5, y - 4, x + 5, y - 4, x, y + 6, color);
 }
 
 void drawLocationIcon(int16_t x, int16_t y, uint16_t color) {

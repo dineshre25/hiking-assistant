@@ -5,7 +5,10 @@
 
 
 void startSensors() {
-    watch->trunOnGPS();           // Power up the GPS module
+    watch->trunOnGPS();
+    watch->gps_begin();           // Power up the GPS module
+    GNSS = watch->hwSerial;
+    gps = watch->gps;
     sensor->enableAccel();        // Power up the Accelerometer
     sensor->resetStepCounter();   // Reset hardware counter
 }
@@ -13,7 +16,7 @@ void startSensors() {
 void stopSensors() {
     sensor->disableAccel();
     watch->turnOffGPS();
-    gpsHardwareReady = false;
+    gpsReady = 0;
 }
 
 void killHikTasks(){
