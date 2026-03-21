@@ -24,9 +24,10 @@ class HubBluetooth:
     connected = False
     sock = None
 
+    """ Handshake should be c instead of v -  21/03/26 - JS"""
     def wait_for_connection(self):
         """
-        Connects directly to Port 1 and performs the 'v' handshake.
+        Connects directly to Port 1 and performs the 'c' handshake.
         """
         while not self.connected:
             print(f"Attempting to connect to {WATCH_BT_MAC} on Port 1...")
@@ -37,20 +38,9 @@ class HubBluetooth:
                 self.sock.connect((WATCH_BT_MAC, 1)) 
                 self.sock.settimeout(5)
                 
-                print("Socket open. Waiting for 'v' handshake from watch...")
-                
-                # The Watch is programmed to send 'v' immediately upon connection
-                handshake = self.sock.recv(1)
-                
-                if handshake == b'v':
-                    print("Received 'v'. Replying with 'v'...")
-                    self.sock.send(b'v')
-                    self.connected = True
-                    print("Handshake complete! Ready to sync.")
-                else:
-                    print(f"Handshake failed. Received: {handshake}")
-                    self.sock.close()
-                    time.sleep(2)
+                self.sock.send(b'c')
+                self.connected = True
+                print("Handshake 'c' sent! Ready to sync.")
 
             except bluetooth.btcommon.BluetoothError as e:
                 # Error 111 (Connection Refused) hits here
