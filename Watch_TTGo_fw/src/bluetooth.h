@@ -146,13 +146,13 @@ bool hasSessionFiles() {
 
 void xBTTask(void *pvParameters) {
     for (;;) {
-        vTaskDelay(pdMS_TO_TICKS(30000));
+        vTaskDelay(pdMS_TO_TICKS(10000));
         
         SerialBT.begin("HikeWatchC");
         btState=1;
 
         uint32_t start = millis();
-        while (millis() - start < 5000) {
+        while (millis() - start < 15000) {
 
             if(bt_check_handshake()){
                 btState=2;

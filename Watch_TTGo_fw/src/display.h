@@ -5,19 +5,24 @@
 
 
 void drawStartButton() {
-    
+    if (xSemaphoreTake(xTFTMutex, portMAX_DELAY) == pdTRUE) {
         watch->tft->fillScreen(TFT_BLACK);
-        watch->tft->setTextFont(4);
-        watch->tft->setTextColor(TFT_WHITE, TFT_BLACK);
-        tft->fillRect(0, 25, 240, 105, TFT_GREEN);
-        tft->setTextColor(TFT_BLACK);
-        tft->drawString("START", 75, 60, 4);
-        tft->drawString("HIKE", 85, 90, 4);
         
+        // Aesthetic Button: Centered horizontally, placed in the lower-middle
+        // x: 30, y: 140, width: 180, height: 60
+        watch->tft->fillRoundRect(30, 140, 180, 60, 10, TFT_GREEN);
+        
+        watch->tft->setTextColor(TFT_BLACK);
+        watch->tft->setTextDatum(MC_DATUM); // Center text alignment
+        watch->tft->drawString("START HIKE", 120, 170, 4);
+        watch->tft->setTextDatum(TL_DATUM); // Reset to top-left for other tasks
+        
+        xSemaphoreGive(xTFTMutex);
+    }     
 }
 
 void drawActivityGUI() {
-    
+    if (xSemaphoreTake(xTFTMutex, portMAX_DELAY) == pdTRUE) {
         watch->tft->fillScreen(TFT_BLACK);
         
         // Draw PAUSE Button (Yellow) - Left Side
@@ -33,10 +38,12 @@ void drawActivityGUI() {
         // Static Labels for Data
         watch->tft->setTextColor(TFT_WHITE, TFT_BLACK);
         watch->tft->drawString("ACTIVITY", 10, 30, 4);
+        xSemaphoreGive(xTFTMutex);
+    }
 }
 
 void drawPausedGUI() {
-    
+    if (xSemaphoreTake(xTFTMutex, portMAX_DELAY) == pdTRUE) {
         // Draw Paused Interface
         watch->tft->fillScreen(TFT_BLACK);
         watch->tft->setTextColor(TFT_YELLOW);
@@ -46,6 +53,8 @@ void drawPausedGUI() {
         watch->tft->fillRect(40, 160, 160, 50, TFT_GREEN); 
         watch->tft->setTextColor(TFT_BLACK);
         watch->tft->drawString("RESUME", 85, 175, 2);
+        xSemaphoreGive(xTFTMutex);
+    }
 }
 
 

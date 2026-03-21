@@ -253,7 +253,6 @@ void vDisplayHikeStatusTask(void *pvParameters) {
 void vStatusTask(void *pvParameters) {
     char statusBuf[64];
     static bool toggle = true;
-    
     for (;;) {
         if(displayIsOn){
             RTC_Date now = watch->rtc->getDateTime();
@@ -262,40 +261,39 @@ void vStatusTask(void *pvParameters) {
             if (battery > 100) battery = 0;
 
             if (xSemaphoreTake(xTFTMutex, portMAX_DELAY) == pdTRUE) {
-                // Draw background to Sprite to prevent flickering
+                // Draw Top Bar Sprite
                 statusBar->fillRect(0, 0, 240, 25, TFT_DARKGREY);
                 statusBar->setTextFont(2);
                 statusBar->setTextColor(TFT_WHITE);
 
-                // Format status string (HH:MM DD/MM/YYYY B:XX% S:X)
                 if (state == START_HIK || state == PAUSED_HIK) {
-                    snprintf(statusBuf, sizeof(statusBuf), "%02d:%02d  %02d/%02d/%04d  B:%d%%%s  S:%u",
-                            now.hour, now.minute, now.day, now.month, now.year, 
-                            battery, isCharging ? "+" : "", gpsSats);
-                } else {
-                    snprintf(statusBuf, sizeof(statusBuf), "%02d:%02d  %02d/%02d/%04d  B:%d%%%s",
-                            now.hour, now.minute, now.day, now.month, now.year, 
-                            battery, isCharging ? "+" : "");
-                }
-                statusBar->drawString(statusBuf, 2, 5);
-
-                // --- GPS ICON LOGIC (3 STAGES) ---
-                if (state == START_HIK || state == PAUSED_HIK) {
-                    if (gpsReady == 0) {
-                        // STAGE 0: Probing Hardware -> Blink Blue
-                        if (toggle) drawLocationIconSprite(215, 12, TFT_BLUE); 
-                    } 
-                    else if (gpsReady == 1) {
-                        // STAGE 1: Hardware Ready, Searching for Sats -> Blink Green
-                        if (toggle) drawLocationIconSprite(215, 12, TFT_GREEN);
-                    } 
-                    else if (gpsReady == 2) {
-                        // STAGE 2: Location Fix Acquired -> Steady Green
-                        drawLocationIconSprite(215, 12, TFT_GREEN);
-                    }
+                    // ACTIVITY TOP BAR: Show Time + Date + Battery + Satellites
+                    snprintf(statusBuf, sizeof(statusBuf), "%02d:%02d  %02d/%02d  B:%d%%%s  S:%u",
+                            now.hour, now.minute, now.day, now.month, battery, isCharging ? "+" : "", gpsSats);
+                    statusBar->drawString(statusBuf, 2, 5);
+                    
+                    // GPS Icon Stages
+                    uint16_t gpsColor = (gpsReady == 2) ? TFT_GREEN : (gpsReady == 1 && toggle ? TFT_GREEN : (toggle ? TFT_BLUE : TFT_DARKGREY));
+                    drawLocationIconSprite(215, 12, gpsColor);
                 } 
                 else if (state == IDLE) {
-                    // Bluetooth Icon Logic for IDLE state
+                    // IDLE TOP BAR: Show only Date and Battery
+                    snprintf(statusBuf, sizeof(statusBuf), "%02d/%02d/%04d   B:%d%%%s", 
+                             now.day, now.month, now.year, battery, isCharging ? "+" : "");
+                    statusBar->drawString(statusBuf, 2, 5);
+
+                    // AESTHETIC CENTER CLOCK (Only in IDLE)
+                    watch->tft->setTextColor(TFT_WHITE, TFT_BLACK); // Set background to black to prevent flicker
+                    watch->tft->setTextDatum(MC_DATUM); // Center the clock
+                    
+                    char bigTime[10];
+                    snprintf(bigTime, sizeof(bigTime), "%02d:%02d", now.hour, now.minute);
+                    
+                    // Font 7 is a large, aesthetic Seven-Segment style clock font
+                    watch->tft->drawString(bigTime, 120, 85, 7); 
+                    watch->tft->setTextDatum(TL_DATUM); // Reset datum
+
+                    // BLUETOOTH ICON LOGIC (Only in IDLE)
                     int iconX = 210;
                     if (btState == 1) { // SEARCHING
                         statusBar->setTextColor(toggle ? TFT_BLUE : TFT_DARKGREY, TFT_DARKGREY);
@@ -303,20 +301,18 @@ void vStatusTask(void *pvParameters) {
                     } else if (btState == 2) { // CONNECTED
                         statusBar->setTextColor(TFT_GREEN, TFT_DARKGREY);
                         statusBar->drawString("BT", iconX, 5, 2);
-                    } else if (btState == 0) { // OFF/DISCONNECTED
+                    } else if (btState == 0) { // OFF
                         statusBar->setTextColor(TFT_RED, TFT_DARKGREY);
                         statusBar->drawString("BT", iconX, 5, 2);
                     }
                 }
 
-                // Push Sprite to screen
                 statusBar->pushSprite(0, 0);
-
                 toggle = !toggle;
                 xSemaphoreGive(xTFTMutex);
             }
         }
-        vTaskDelay(pdMS_TO_TICKS(500)); // Faster 500ms delay for smoother blinking
+        vTaskDelay(pdMS_TO_TICKS(500));
     }
 }
 
@@ -447,7 +443,7 @@ void loop()
         if(displayIsOn){
             if (watch->getTouch(x, y)) {
                 lastActivityTime = millis();
-                if (y >= 25 && y <= 130) {
+                if (x >= 30 && x <= 210 && y >= 140 && y <= 200) {
                     state = START_HIK; // Transition the FSM
                     while(watch->getTouch(x,y)){
                         vTaskDelay(pdMS_TO_TICKS(20));
