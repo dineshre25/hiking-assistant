@@ -108,7 +108,7 @@ class HubDatabase:
                 for (lat, lon) in s.coords:
                     self.cur.execute(
                         "INSERT OR IGNORE INTO route_points (session_id, latitude, longitude, timestamp) VALUES (?, ?, ?, ?)",
-                        (session_id, lat, lon, None)
+                        (s.id, lat, lon, None)
                     )
 
             except sqlite3.IntegrityError:

@@ -28,7 +28,7 @@ class HikeSession:
         MET: 6.0 (for hiking)
         W: weight_kg
         """
-        T = self.duration/1000              #convert ms to s
+        T = self.duration
         W = weight_kg
         
         # Accurate formula from your SRS research

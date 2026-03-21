@@ -62,7 +62,7 @@
 					<td>{{ s.id }}</td>
 					<td>{{ s.start_time if s.start_time else '—' }}</td>
 					<td>{{ s.stop_time if s.stop_time else '—' }}</td>
-					<td>{{ "%d:%02d:%02d" | format(s.duration // 3600000, (s.duration % 3600000) // 60000, (s.duration % 60000) // 1000) if s.duration else '—' }}</td>
+					<td>{{ "%d:%02d:%02d" | format(s.duration // 3600, (s.duration % 3600000) // 60, (s.duration % 60000)) if s.duration else '—' }}</td>
 					<td>{{ s.km }}</td>
 					<td>{{ s.steps }}</td>
 					<td>{{ "%.2f"|format(s.kcal) }}</td>
