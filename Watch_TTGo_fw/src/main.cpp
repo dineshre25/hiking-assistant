@@ -452,7 +452,7 @@ void loop()
 
             /* RTOS UNCOMMENT
             if (hasSessionFiles() && !syncCancelled && xSyncTaskHandle == NULL) {
-                xTaskCreatePinnedToCore(vSyncTask, "SyncTask", 4096, NULL, 1,
+                xTaskCreatePinnedToCore(vSyncTask, "SyncTask", 4096, NULL, 2,
                 &xSyncTaskHandle, 0);
             } 
             */
