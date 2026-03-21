@@ -14,7 +14,7 @@ DB_FILE_NAME = 'sessions.db'
 DB_SESSION_TABLE = {
     "name": "sessions",
     "cols": [
-        "session_id INTEGER PRIMARY KEY AUTOINCREMENT",
+        "session_id INTEGER PRIMARY KEY",
         "start_time TEXT",
         "stop_time TEXT",
         "km REAL",
@@ -54,7 +54,7 @@ class HubDatabase:
         # change this for database creation
         for t in (DB_SESSION_TABLE):
             create_table_sql = """CREATE TABLE IF NOT EXISTS sessions (
-                session_id  INTEGER PRIMARY KEY AUTOINCREMENT,
+                session_id  INTEGER PRIMARY KEY,
                 start_time  TEXT,
                 stop_time   TEXT,
                 km          REAL,
@@ -65,7 +65,7 @@ class HubDatabase:
             self.cur.execute(create_table_sql)
             self.cur.execute("""
                 CREATE TABLE IF NOT EXISTS route_points (
-                point_id    INTEGER PRIMARY KEY AUTOINCREMENT,
+                point_id    INTEGER PRIMARY KEY,
                 session_id  INTEGER,
                 latitude    REAL,
                 longitude   REAL,
@@ -101,14 +101,13 @@ class HubDatabase:
 
             try:
                 self.cur.execute(
-                    "INSERT INTO sessions (start_time, stop_time, km, duration, steps, burnt_kcal) VALUES (?, ?, ?, ?, ?, ?)",
-                    (s.start_time, s.stop_time, s.km, s.duration, s.steps, s.kcal)
+                    "INSERT OR IGNORE INTO sessions (session_id, start_time, stop_time, km, duration, steps, burnt_kcal) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (s.id, s.start_time, s.stop_time, s.km, s.duration, s.steps, s.kcal)
                 )
-                session_id = self.cur.lastrowid
                 
                 for (lat, lon) in s.coords:
                     self.cur.execute(
-                        "INSERT INTO route_points (session_id, latitude, longitude, timestamp) VALUES (?, ?, ?, ?)",
+                        "INSERT OR IGNORE INTO route_points (session_id, latitude, longitude, timestamp) VALUES (?, ?, ?, ?)",
                         (session_id, lat, lon, None)
                     )
 

@@ -46,6 +46,7 @@ def save_complete_session(sid):
     
     # 1. Create one Session Object
     s = hike.HikeSession()
+    s.id = sid
     s.start_time = m['start_time']
     s.stop_time = m['stop_time']
     s.duration = m['duration'] # from Stepfile

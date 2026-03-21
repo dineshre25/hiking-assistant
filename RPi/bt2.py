@@ -3,7 +3,7 @@ import time
 import json
 import os
 
-WATCH_BT_MAC = '44:17:93:88:D1:C6'
+WATCH_BT_MAC = '2C:BC:BB:AC:ED:CE'
 WATCH_NAME = "HikeWatchC"
 WATCH_BT_PORT = 1
 QUEUE_DIR = "/home/miniproject-a/Documents/esd-spring26_hiking-assistant/RPi/data/queue"
