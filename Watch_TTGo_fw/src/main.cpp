@@ -4,6 +4,7 @@
 #include "display.h"
 #include "task.h"
 #include "bluetooth.h"
+
 // Initialize static member of session
 uint32_t Session::current_id = 0;
 
