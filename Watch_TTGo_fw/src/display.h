@@ -5,9 +5,10 @@
 
 
 void drawStartButton() {
-    tft->fillRect(40, 160, 160, 50, TFT_GREEN); // Draw a rectangle
+    tft->fillRect(0, 25, 240, 105, TFT_GREEN);
     tft->setTextColor(TFT_BLACK);
-    tft->drawString("START HIKE", 60, 175, 2); // Label the button
+    tft->drawString("START", 75, 60, 4);
+    tft->drawString("HIKE", 85, 90, 4);
 }
 
 void drawActivityGUI() {
