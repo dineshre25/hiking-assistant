@@ -94,7 +94,7 @@ void bt_sync_all(const char *dir) {
     while (entry) {
         if (!entry.isDirectory()) {
             String name = entry.name();
-            if (name.endsWith("_step.json") || name.endsWith("_gps.json") || name == "id.txt") {
+            if (name.endsWith("_step.json") || name.endsWith("_gps.json")) {
                 bool ok = bt_send_file(entry.path());
                 if (ok) {
                     LITTLEFS.remove(entry.path());
