@@ -1,24 +1,6 @@
 /*
  * File: bluetooth.h
- *
- * Bluetooth Classic (SPP/RFCOMM) sync module for the Hiking Watch.
- * Advertises as "HikeWatchC" and transfers session JSON files from
- * LittleFS to a connected client (RPi or Android phone).
- *
- * Protocol:
- *   1. Watch enters SYNCING state and calls bt_init() to start the BT server.
- *   2. Client connects via Bluetooth Classic and sends 'c' (handshake).
- *   3. Watch sends each JSON file in 64-byte chunks, ending with '\n'.
- *   4. Client saves the file and sends 'r' (ACK) back.
- *   5. Watch deletes the file after receiving ACK. On timeout, file is kept
- *      for retry on the next sync.
- *
- * Usage from main.cpp (SYNCING state):
- *   bt_init();                   // once, starts BT server
- *   if (bt_check_handshake())    // poll each loop iteration
- *       bt_sync_all("/");        // send all files from root dir
- *       SerialBT.disconnect();   // done
- */
+*/
 #ifndef _BLUETOOTH_H_
 #define _BLUETOOTH_H_
 
@@ -26,8 +8,8 @@
 #include "BluetoothSerial.h"
 
 
-#define CHUNK_SIZE      64    // bytes per BT send, matches RPi receive cadence
-#define ACK_TIMEOUT_MS  5000  // max wait time (ms) for 'r' ACK after sending a file
+#define CHUNK_SIZE      64    // bytes per BT send
+#define ACK_TIMEOUT_MS  5000  // max wait time (ms) for 'r' ACK 
 #define ACK_CHAR        'r'   // client sends this after successfully saving a file
 #define HANDSHAKE_CHAR  'c'   // client sends this immediately after connecting
 extern BluetoothSerial SerialBT;
@@ -91,6 +73,7 @@ bool bt_send_file(const char *path) {
         delay(10);
     }
     f.close();
+    SerialBT.write('\n');  // end-of-file marker for RPi
 
     return bt_wait_for_ack();
 }
