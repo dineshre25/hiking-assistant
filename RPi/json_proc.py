@@ -54,7 +54,7 @@ def save_complete_session(sid):
     
     # 2. Extract Coords and Calculate KM
     s.coords = [(c['lat'], c['lon']) for c in g['coords']]
-    s.km = calculate_dist(s.coords) # Helper function needed
+    s.km = m['distance']
     
     # 3. Get weight and Calc Calories
     weight = hubdb.get_user_weight()
