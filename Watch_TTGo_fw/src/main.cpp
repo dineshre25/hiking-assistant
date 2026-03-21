@@ -34,7 +34,7 @@ uint32_t totalActiveMillis = 0;
 uint32_t lastResumeTime = 0;
 //for pauses :
 //totalActiveMillis += (millis() - lastResumeTime);
-
+uint8_t btState=0;
 Session current_session;
 
 volatile bool irqButton = false;
@@ -305,12 +305,27 @@ void vStatusTask(void *pvParameters) {
                     drawLocationIcon(215, 12, TFT_GREEN); // Solid Green
                 }
             } 
-            // 3. IDLE STATE: Bluetooth Icon Logic
-            else if (state == IDLE) {
+            // --- Bluetooth Icon Logic ---
+            int iconX = 210;
+            int iconY = 5;
+
+            if (btState == 1) { // SEARCHING
                 if (toggle) {
-                    watch->tft->setTextColor(TFT_BLUE);
-                    watch->tft->drawString("BT", 210, 5, 2); // Blinking BT text or icon
+                    watch->tft->setTextColor(TFT_BLUE, TFT_DARKGREY);
+                    watch->tft->drawString("BT", iconX, iconY, 2);
+                } else {
+                    // Draw nothing or dark text to create the "blink"
+                    watch->tft->setTextColor(TFT_DARKGREY, TFT_DARKGREY);
+                    watch->tft->drawString("BT", iconX, iconY, 2);
                 }
+            } 
+            else if (btState == 2) { // CONNECTED
+                watch->tft->setTextColor(TFT_GREEN, TFT_DARKGREY);
+                watch->tft->drawString("BT", iconX, iconY, 2);
+            } 
+            else { // OFF (btState == 0)
+                watch->tft->setTextColor(TFT_RED, TFT_DARKGREY);
+                watch->tft->drawString("BT", iconX, iconY, 2);
             }
             toggle = !toggle;
 
@@ -350,15 +365,6 @@ void startHikTasks() {
     } else vTaskResume(xDisplayHikeStatusTaskHandle);
 }
 
-bool hasSessionFiles() {
-    File root = LITTLEFS.open("/");
-    if (!root || !root.isDirectory()) return false;
-    File entry = root.openNextFile();
-    bool found = (entry);
-    if (entry) entry.close();
-    root.close();
-    return found;
-}
 
 void setup()
 {
@@ -418,13 +424,25 @@ void loop()
         }
         watch->power->clearIRQ();
     }
+
+    //Touch to wake up
+    int16_t tx, ty;
+    if (!displayIsOn && watch->getTouch(tx, ty)) {
+        watch->openBL(); // Turn backlight on
+        displayIsOn = true;
+        lastActivityTime = millis(); // Reset timeout timer
+        
+        // Brief delay to prevent the wake-up touch from 
+        // immediately triggering a button on the UI
+        vTaskDelay(pdMS_TO_TICKS(200)); 
+    }
+
     // Automated Timeout Logic
     if (displayIsOn && (millis() - lastActivityTime > screenTimeout)) {
-        //watch->closeBL();
-        //displayIsOn = false;
+        watch->closeBL();
+        displayIsOn = false;
     }
-    // implement the FSM seperately using RTOS tasks and queues, this is just a sketch of the main loop
-    static bool syncCancelled = false;
+   
     switch (state)
     {
     case IDLE:
@@ -436,28 +454,10 @@ void loop()
             killHikTasks();
             xQueueReset(xGPSQueue);
 
-            // If session files exist and sync wasn't just cancelled, go to sync
-            /*
-            if (hasSessionFiles() && !syncCancelled) {
-                state = SYNCING;
+            if (hasSessionFiles()) {
+                StartBTTask();
                 break;
-            }
-
-            /* For the RTOS. 
-                1.Comment out state transition above 
-                2. Uncomment code below
-                3. Comment out SYNCING part of the FSM
-            */
-
-            /* RTOS UNCOMMENT
-            if (hasSessionFiles() && !syncCancelled && xSyncTaskHandle == NULL) {
-                xTaskCreatePinnedToCore(vSyncTask, "SyncTask", 4096, NULL, 2,
-                &xSyncTaskHandle, 0);
-            } 
-            */
-
-            syncCancelled = false;
-            */
+            }      
 
             lastState=state;
             // startSyncTask();
@@ -467,22 +467,13 @@ void loop()
         int16_t x, y;
         if(displayIsOn){
             if (watch->getTouch(x, y)) {
+                lastActivityTime = millis();
                 if (y >= 25 && y <= 130) {
-                    if (y >= 25 && y <= 130) {
-
-                        // RTOS UNCOMMENT
-                        /*
-                        if (xSyncTaskHandle != NULL) {
-                            vTaskDelete(xSyncTaskHandle);
-                            xSyncTaskHandle = NULL;
-                            SerialBT.disconnect();
-                        }
-                        */
-                        state = START_HIK; // Transition the FSM
-
+                    state = START_HIK; // Transition the FSM
                     while(watch->getTouch(x,y)){
                         vTaskDelay(pdMS_TO_TICKS(20));
                     }
+                    StopBTTask();
                     current_session=Session();
                     auto now = watch->rtc->getDateTime();
                     char startTs[25];
@@ -491,7 +482,6 @@ void loop()
                     current_session.startNewSession(startTs);
                     step = 0;
                     totalActiveMillis = 0;
-
                 }
             }
         }
@@ -510,6 +500,7 @@ void loop()
         if(displayIsOn){
             int16_t x, y;
             if (watch->getTouch(x, y)) { //
+                lastActivityTime = millis();
                 if (x >= 20 && x <= 110 && y >= 180 && y <= 230) {
                     state = PAUSED_HIK; // Switch State
                     suspendHikTasks();
@@ -546,6 +537,7 @@ void loop()
         if(displayIsOn){
             int16_t x, y;
             if (watch->getTouch(x, y)) {
+                lastActivityTime = millis();
                 // Check RESUME button area
                 if (x >= 40 && x <= 200 && y >= 160 && y <= 210) {
                     lastResumeTime = millis();   // Restart the stopwatch
@@ -598,43 +590,8 @@ void loop()
 
             // 5. Go back to the home screen
             state = IDLE;
-            state = IDLE;
             lastActivityTime = millis();
         }
-        break;
-    }
-    case SYNCING:
-    {
-        if (lastState != state) {
-            watch->tft->fillScreen(TFT_BLACK);
-            watch->tft->setTextColor(TFT_WHITE, TFT_BLACK);
-            watch->tft->drawString("Waiting for", 50, 80, 4);
-            watch->tft->drawString("connection...", 40, 120, 4);
-
-            bt_init();
-            lastState = state;
-        }
-
-        // check if client connected and sent 'c'
-        if (bt_check_handshake()) {
-            watch->tft->fillScreen(TFT_BLACK);
-            watch->tft->drawString("Syncing...", 60, 100, 4);
-            bt_sync_all("/");
-            watch->tft->drawString("Done!", 90, 140, 4);
-            vTaskDelay(pdMS_TO_TICKS(2000));
-            SerialBT.disconnect();
-            state = IDLE;
-            lastActivityTime = millis();
-        }
-
-        // Cancel with power button (display off = back to IDLE)
-        if (!displayIsOn) {
-            SerialBT.disconnect();
-            syncCancelled = true;
-            state = IDLE;
-            lastActivityTime = millis();
-        }
-
         break;
     }
     default:

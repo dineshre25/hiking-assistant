@@ -17,6 +17,7 @@
 
 // Bluetooth Serial object
 BluetoothSerial SerialBT;
+extern uint8_t btState;
 
 // Watch objects
 TTGOClass *watch;
@@ -30,7 +31,7 @@ HardwareSerial *GNSS = NULL;
 extern bool gpsHardwareReady;
 
 //FSM state
-enum SystemState { IDLE, START_HIK, PAUSED_HIK ,STOP_HIK, SYNCING }; // to complete
+enum SystemState { IDLE, START_HIK, PAUSED_HIK ,STOP_HIK}; // to complete
 
 // Tasks
 TaskHandle_t xGPSTaskHandle = NULL;
@@ -38,9 +39,11 @@ TaskHandle_t xStepTaskHandle = NULL;
 TaskHandle_t xStorageTaskHandle = NULL;
 TaskHandle_t xDisplayHikeStatusTaskHandle = NULL;
 TaskHandle_t xGNSSTaskHandle= NULL;
+TaskHandle_t xBTTaskHandle = NULL;
+
 
 // Bluetooth sync task handle (used by bluetooth.h)
-TaskHandle_t xSyncTaskHandle = NULL;
+extern BluetoothSerial SerialBT;
 
 //semaphore
 SemaphoreHandle_t xTFTMutex = NULL;

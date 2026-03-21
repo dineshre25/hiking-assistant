@@ -8,25 +8,15 @@
 
 #include <stdint.h>
 #include "BluetoothSerial.h"
+#include "config.h"
 
 
 #define CHUNK_SIZE      64    // bytes per BT send
 #define ACK_TIMEOUT_MS  5000  // max wait time (ms) for 'r' ACK 
 #define ACK_CHAR        'r'   // client sends this after successfully saving a file
 #define HANDSHAKE_CHAR  'c'   // client sends this immediately after connecting
-extern BluetoothSerial SerialBT;
 
-/*
- * bt_init starts the bt server.
- * After server is started, clients can connect to watch
- */
-static bool btInitDone = false;
-void bt_init() {
-    if (!btInitDone) {
-        SerialBT.begin("HikeWatchC");
-        btInitDone = true;
-    }
-}
+
 
 /*
  * bt_check_handshake()
@@ -51,7 +41,7 @@ bool bt_wait_for_ack() {
                 return true;
             }
         }
-        delay(10);
+        vTaskDelay(pdMS_TO_TICKS(10));
     }
     return false;
 }
@@ -72,7 +62,7 @@ bool bt_send_file(const char *path) {
     while (f.available()) {
         int n = f.read(buf, sizeof(buf));
         SerialBT.write(buf, n);
-        delay(10);
+        vTaskDelay(pdMS_TO_TICKS(10));
     }
     f.close();
     SerialBT.write('\n');  // end-of-file marker for RPi
@@ -85,49 +75,116 @@ bool bt_send_file(const char *path) {
  * Iterates all files in the given LittleFS directory. Files are deleted only after a confirmed
  * ACK — failed transfers are kept on disk for retry on the next sync.
  */
-  void bt_sync_all(const char *dir) {
-      File root = LITTLEFS.open(dir);
-      if (!root || !root.isDirectory()) {
-          return;
-      }
+void bt_sync_all(const char *dir) {
+    File root = LITTLEFS.open(dir);
+    if (!root || !root.isDirectory()) {
+        return;
+    }
 
-      // send step file first
-      File entry = root.openNextFile();
-      while (entry) {
-          if (!entry.isDirectory()) {
-              String name = entry.name();
-              if (name.endsWith("_step.json")) {
-                  bool ok = bt_send_file(entry.path());
-                  if (ok) {
-                      LITTLEFS.remove(entry.path());
-                      delay(100); // Give some time to delete the file
-                  }
-              }
-          }
-          entry = root.openNextFile();
-      }
-      root.close();
+    // send step file first
+    File entry = root.openNextFile();
+    while (entry) {
+        if (!entry.isDirectory()) {
+            String name = entry.name();
+            if (name.endsWith("_step.json")) {
+                bool ok = bt_send_file(entry.path());
+                if (ok) {
+                    LITTLEFS.remove(entry.path());
+                    vTaskDelay(pdMS_TO_TICKS(100)); // Give some time to delete the file
+                }
+            }
+        }
+        entry = root.openNextFile();
+    }
+    root.close();
 
-      // send gps file
-      root = LITTLEFS.open(dir);
-      if (!root || !root.isDirectory()) {
-          return;
-      }
-      entry = root.openNextFile();
-      while (entry) {
-          if (!entry.isDirectory()) {
-              String name = entry.name();
-              if (name.endsWith("_gps.json")) {
-                  bool ok = bt_send_file(entry.path());
-                  if (ok) {
-                      LITTLEFS.remove(entry.path());
-                      delay(100);
-                  }
-              }
-          }
-          entry = root.openNextFile();
-      }
-      root.close();
-  }
+    // send gps file
+    root = LITTLEFS.open(dir);
+    if (!root || !root.isDirectory()) {
+        return;
+    }
+    entry = root.openNextFile();
+    while (entry) {
+        if (!entry.isDirectory()) {
+            String name = entry.name();
+            if (name.endsWith("_gps.json")) {
+                bool ok = bt_send_file(entry.path());
+                if (ok) {
+                    LITTLEFS.remove(entry.path());
+                    vTaskDelay(pdMS_TO_TICKS(100));
+                }
+            }
+        }
+        entry = root.openNextFile();
+    }
+    root.close();
+}
+
+bool hasSessionFiles() {
+    File root = LITTLEFS.open("/");
+    if (!root || !root.isDirectory()) return false;
+
+    File entry = root.openNextFile();
+    bool foundActualSession = false;
+
+    while (entry) {
+        // Check if the file is NOT a directory and NOT our ID tracker
+        String fileName = entry.name();
+        // LittleFS filenames usually include the leading slash
+        if (!entry.isDirectory() && fileName != "last_id.txt" && fileName != "/last_id.txt") {
+            foundActualSession = true;
+            entry.close();
+            break; // We found at least one real session file, so we can stop
+        }
+        entry.close();
+        entry = root.openNextFile();
+    }
+    
+    root.close();
+    return foundActualSession;
+}
+
+void xBTTask(void *pvParameters) {
+    for (;;) {
+        vTaskDelay(pdMS_TO_TICKS(30000));
+        
+        SerialBT.begin("HikeWatchC");
+        btState=1;
+
+        uint32_t start = millis();
+        while (millis() - start < 5000) {
+
+            if(bt_check_handshake()){
+                btState=2;
+                bt_sync_all("/");
+                vTaskDelay(pdMS_TO_TICKS(2000));
+                SerialBT.disconnect();
+                SerialBT.end();
+                btState=0;
+                break;
+                vTaskSuspend(xBTTaskHandle);
+            }
+        }
+        SerialBT.disconnect();
+        SerialBT.end();
+        btState=0;
+    }
+}
+
+void StartBTTask(){
+    if (xBTTaskHandle == NULL) {
+        xTaskCreate(xBTTask, "BTTask",2048, NULL, 3, &xBTTaskHandle);
+    }else {
+        vTaskResume(xBTTaskHandle);
+    }
+}
+
+void StopBTTask(){
+    if (xBTTaskHandle != NULL) {
+        vTaskDelete(xBTTaskHandle);
+        xBTTaskHandle = NULL;
+    }
+}
+
 
 #endif // _BLUETOOTH_H_
