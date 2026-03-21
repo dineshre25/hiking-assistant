@@ -446,7 +446,7 @@ void loop()
             syncCancelled = false;
 
             lastState=state;
-            startSyncTask();
+            // startSyncTask();
 
         }
 
@@ -526,7 +526,6 @@ void loop()
                 if (x >= 40 && x <= 200 && y >= 160 && y <= 210) {
                     lastResumeTime = millis();   // Restart the stopwatch
                     state = START_HIK; 
-                    stopSyncTask();          // Go back to the active hiking screen
                     while(watch->getTouch(x,y)){
                         vTaskDelay(pdMS_TO_TICKS(20));
                     }
