@@ -286,10 +286,10 @@ void vStatusTask(void *pvParameters) {
 
             // Format: HH:MM DD/MM/YYYY S:X B:XX%+
             // Added %s at the end for the charging '+' symbol
-            snprintf(statusBuf, sizeof(statusBuf), "%02d:%02d %02d/%02d/%04d S:%u B:%d%%%s",
+            snprintf(statusBuf, sizeof(statusBuf), "%02d:%02d  %02d/%02d/%04d  B:%d%%%s  S:%u",
                      now.hour, now.minute,
-                     now.day, now.month, now.year,
-                     gpsSats, battery, isCharging ? "+" : "");
+                     now.day, now.month, now.year, 
+                     battery, isCharging ? "+" : "",gpsSats);
 
             watch->tft->drawString(statusBuf, 2, 5);
 
