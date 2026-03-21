@@ -286,25 +286,29 @@ void vStatusTask(void *pvParameters) {
 
             // Format: HH:MM DD/MM/YYYY S:X B:XX%+
             // Added %s at the end for the charging '+' symbol
-            snprintf(statusBuf, sizeof(statusBuf), "%02d:%02d  %02d/%02d/%04d  B:%d%%%s  S:%u",
-                     now.hour, now.minute,
-                     now.day, now.month, now.year, 
-                     battery, isCharging ? "+" : "",gpsSats);
-
+            if (state == START_HIK || state == PAUSED_HIK) {
+                snprintf(statusBuf, sizeof(statusBuf), "%02d:%02d  %02d/%02d/%04d  B:%d%%%s  S:%u",
+                         now.hour, now.minute, now.day, now.month, now.year, 
+                         battery, isCharging ? "+" : "", gpsSats);
+            } else {
+                snprintf(statusBuf, sizeof(statusBuf), "%02d:%02d  %02d/%02d/%04d  B:%d%%%s",
+                         now.hour, now.minute, now.day, now.month, now.year, 
+                         battery, isCharging ? "+" : "");
+            }
             watch->tft->drawString(statusBuf, 2, 5);
 
-            // --- GPS ICON LOGIC ---
             if (state == START_HIK || state == PAUSED_HIK) {
                 if (!gpsHardwareReady) {
-                    // BLINK YELLOW: Hardware is currently initializing/probing
-                    if (toggle) {
-                        watch->tft->setTextColor(TFT_YELLOW);
-                        watch->tft->drawString("GPS", 190, 5, 2);
-                    }
+                    if (toggle) drawLocationIcon(215, 12, TFT_YELLOW); // Blinking Yellow
                 } else {
-                    // SOLID GREEN: Hardware ready and communicating
-                    watch->tft->setTextColor(TFT_GREEN);
-                    watch->tft->drawString("GPS", 190, 5, 2);
+                    drawLocationIcon(215, 12, TFT_GREEN); // Solid Green
+                }
+            } 
+            // 3. IDLE STATE: Bluetooth Icon Logic
+            else if (state == IDLE) {
+                if (toggle) {
+                    watch->tft->setTextColor(TFT_BLUE);
+                    watch->tft->drawString("BT", 210, 5, 2); // Blinking BT text or icon
                 }
             }
             toggle = !toggle;

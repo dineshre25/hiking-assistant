@@ -74,5 +74,13 @@ void handleTouchButtons(SystemState &state) {
     }
 }
 
+void drawLocationIcon(int16_t x, int16_t y, uint16_t color) {
+    // Top circle
+    watch->tft->fillCircle(x, y - 4, 5, color);
+    // Hole in the middle
+    watch->tft->fillCircle(x, y - 4, 2, TFT_DARKGREY);
+    // Bottom triangle (the "point")
+    watch->tft->fillTriangle(x - 5, y - 4, x + 5, y - 4, x, y + 6, color);
+}
 
 #endif //_DISPLAY_H_
