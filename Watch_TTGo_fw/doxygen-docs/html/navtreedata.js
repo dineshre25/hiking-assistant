@@ -24,7 +24,7 @@
 */
 var NAVTREE =
 [
-  [ "Hiking Assistant - By: Dinesh Ranganadane, Giang Vu ,Jere Suomalainen", "index.html", [
+  [ "Hiking Assistant - By: Dinesh Ranganadane, Giang Vu, Jere Suomalainen", "index.html", [
     [ "Data Structures", "annotated.html", [
       [ "Data Structures", "annotated.html", "annotated_dup" ],
       [ "Data Structure Index", "classes.html", null ],
