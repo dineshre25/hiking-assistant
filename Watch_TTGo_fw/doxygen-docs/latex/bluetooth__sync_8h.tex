@@ -1,0 +1,133 @@
+\doxysection{src/\+bluetooth\+\_\+sync.h File Reference}
+\hypertarget{bluetooth__sync_8h}{}\label{bluetooth__sync_8h}\index{src/bluetooth\_sync.h@{src/bluetooth\_sync.h}}
+{\ttfamily \+\#include "{}config.\+h"{}}\newline
+\doxysubsubsection*{Macros}
+\begin{DoxyCompactItemize}
+\item 
+\+\#define \doxymbox{\hyperlink{bluetooth__sync_8h_aea3cfda4f3a9f978ec759f206cf186fe}{CHUNK\+\_\+\+SIZE}}~64
+\item 
+\+\#define \doxymbox{\hyperlink{bluetooth__sync_8h_af856c8287c579f3ddd56f6fa636432ab}{ACK\+\_\+\+TIMEOUT\+\_\+\+MS}}~5000
+\item 
+\+\#define \doxymbox{\hyperlink{bluetooth__sync_8h_a2c59f95209427bfe2c53a30515cfbeda}{ACK\+\_\+\+CHAR}}~\textquotesingle{}r\textquotesingle{}
+\item 
+\+\#define \doxymbox{\hyperlink{bluetooth__sync_8h_a72755b329cdc853fd1dd7cef1dd8d5b9}{HANDSHAKE\+\_\+\+CHAR}}~\textquotesingle{}c\textquotesingle{}
+\end{DoxyCompactItemize}
+\doxysubsubsection*{Functions}
+\begin{DoxyCompactItemize}
+\item 
+bool \doxymbox{\hyperlink{bluetooth__sync_8h_ad00174cbbebab4c4155dfa7956894d33}{bt\+\_\+check\+\_\+handshake}} ()
+\begin{DoxyCompactList}\small\item\em Checks for a handshake character from the remote device. \end{DoxyCompactList}\item 
+bool \doxymbox{\hyperlink{bluetooth__sync_8h_af8911a12ab144f4ef1f3c5a0ff378d0b}{bt\+\_\+wait\+\_\+for\+\_\+ack}} ()
+\begin{DoxyCompactList}\small\item\em Waits for an ACK from the remote device. \end{DoxyCompactList}\item 
+bool \doxymbox{\hyperlink{bluetooth__sync_8h_a64293185f8fd12b3bc03383645e2b95d}{bt\+\_\+send\+\_\+file}} (const char \texorpdfstring{$\ast$}{*}path)
+\begin{DoxyCompactList}\small\item\em Sends a file over Bluetooth. \end{DoxyCompactList}\item 
+void \doxymbox{\hyperlink{bluetooth__sync_8h_acca50194501713180881cfeb2a644911}{bt\+\_\+sync\+\_\+all}} (const char \texorpdfstring{$\ast$}{*}dir)
+\begin{DoxyCompactList}\small\item\em Synchronizes all session files with the remote device. \end{DoxyCompactList}\item 
+bool \doxymbox{\hyperlink{bluetooth__sync_8h_ac73905e8bbbdb3c1de489756703c8bdd}{has\+Session\+Files}} ()
+\begin{DoxyCompactList}\small\item\em Checks if there are any session files to sync. \end{DoxyCompactList}\end{DoxyCompactItemize}
+
+
+\label{doc-define-members}
+\Hypertarget{bluetooth__sync_8h_doc-define-members}
+\doxysubsection{Macro Definition Documentation}
+\Hypertarget{bluetooth__sync_8h_a2c59f95209427bfe2c53a30515cfbeda}\index{bluetooth\_sync.h@{bluetooth\_sync.h}!ACK\_CHAR@{ACK\_CHAR}}
+\index{ACK\_CHAR@{ACK\_CHAR}!bluetooth\_sync.h@{bluetooth\_sync.h}}
+\doxysubsubsection{\texorpdfstring{ACK\_CHAR}{ACK\_CHAR}}
+{\footnotesize\ttfamily \label{bluetooth__sync_8h_a2c59f95209427bfe2c53a30515cfbeda} 
+\+\#define ACK\+\_\+\+CHAR~\textquotesingle{}r\textquotesingle{}}
+
+\Hypertarget{bluetooth__sync_8h_af856c8287c579f3ddd56f6fa636432ab}\index{bluetooth\_sync.h@{bluetooth\_sync.h}!ACK\_TIMEOUT\_MS@{ACK\_TIMEOUT\_MS}}
+\index{ACK\_TIMEOUT\_MS@{ACK\_TIMEOUT\_MS}!bluetooth\_sync.h@{bluetooth\_sync.h}}
+\doxysubsubsection{\texorpdfstring{ACK\_TIMEOUT\_MS}{ACK\_TIMEOUT\_MS}}
+{\footnotesize\ttfamily \label{bluetooth__sync_8h_af856c8287c579f3ddd56f6fa636432ab} 
+\+\#define ACK\+\_\+\+TIMEOUT\+\_\+\+MS~5000}
+
+\Hypertarget{bluetooth__sync_8h_aea3cfda4f3a9f978ec759f206cf186fe}\index{bluetooth\_sync.h@{bluetooth\_sync.h}!CHUNK\_SIZE@{CHUNK\_SIZE}}
+\index{CHUNK\_SIZE@{CHUNK\_SIZE}!bluetooth\_sync.h@{bluetooth\_sync.h}}
+\doxysubsubsection{\texorpdfstring{CHUNK\_SIZE}{CHUNK\_SIZE}}
+{\footnotesize\ttfamily \label{bluetooth__sync_8h_aea3cfda4f3a9f978ec759f206cf186fe} 
+\+\#define CHUNK\+\_\+\+SIZE~64}
+
+\Hypertarget{bluetooth__sync_8h_a72755b329cdc853fd1dd7cef1dd8d5b9}\index{bluetooth\_sync.h@{bluetooth\_sync.h}!HANDSHAKE\_CHAR@{HANDSHAKE\_CHAR}}
+\index{HANDSHAKE\_CHAR@{HANDSHAKE\_CHAR}!bluetooth\_sync.h@{bluetooth\_sync.h}}
+\doxysubsubsection{\texorpdfstring{HANDSHAKE\_CHAR}{HANDSHAKE\_CHAR}}
+{\footnotesize\ttfamily \label{bluetooth__sync_8h_a72755b329cdc853fd1dd7cef1dd8d5b9} 
+\+\#define HANDSHAKE\+\_\+\+CHAR~\textquotesingle{}c\textquotesingle{}}
+
+
+
+\label{doc-func-members}
+\Hypertarget{bluetooth__sync_8h_doc-func-members}
+\doxysubsection{Function Documentation}
+\Hypertarget{bluetooth__sync_8h_ad00174cbbebab4c4155dfa7956894d33}\index{bluetooth\_sync.h@{bluetooth\_sync.h}!bt\_check\_handshake@{bt\_check\_handshake}}
+\index{bt\_check\_handshake@{bt\_check\_handshake}!bluetooth\_sync.h@{bluetooth\_sync.h}}
+\doxysubsubsection{\texorpdfstring{bt\_check\_handshake()}{bt\_check\_handshake()}}
+{\footnotesize\ttfamily \label{bluetooth__sync_8h_ad00174cbbebab4c4155dfa7956894d33} 
+bool bt\+\_\+check\+\_\+handshake (\begin{DoxyParamCaption}{}{}\end{DoxyParamCaption})}
+
+
+
+Checks for a handshake character from the remote device. 
+
+\begin{DoxyReturn}{Returns}
+true if handshake is received, false otherwise. 
+\end{DoxyReturn}
+\Hypertarget{bluetooth__sync_8h_a64293185f8fd12b3bc03383645e2b95d}\index{bluetooth\_sync.h@{bluetooth\_sync.h}!bt\_send\_file@{bt\_send\_file}}
+\index{bt\_send\_file@{bt\_send\_file}!bluetooth\_sync.h@{bluetooth\_sync.h}}
+\doxysubsubsection{\texorpdfstring{bt\_send\_file()}{bt\_send\_file()}}
+{\footnotesize\ttfamily \label{bluetooth__sync_8h_a64293185f8fd12b3bc03383645e2b95d} 
+bool bt\+\_\+send\+\_\+file (\begin{DoxyParamCaption}\item[{const char \texorpdfstring{$\ast$}{*}}]{path}{}\end{DoxyParamCaption})}
+
+
+
+Sends a file over Bluetooth. 
+
+
+\begin{DoxyParams}{Parameters}
+{\em path} & The path of the file to send. \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+true on success, false otherwise. 
+\end{DoxyReturn}
+\Hypertarget{bluetooth__sync_8h_acca50194501713180881cfeb2a644911}\index{bluetooth\_sync.h@{bluetooth\_sync.h}!bt\_sync\_all@{bt\_sync\_all}}
+\index{bt\_sync\_all@{bt\_sync\_all}!bluetooth\_sync.h@{bluetooth\_sync.h}}
+\doxysubsubsection{\texorpdfstring{bt\_sync\_all()}{bt\_sync\_all()}}
+{\footnotesize\ttfamily \label{bluetooth__sync_8h_acca50194501713180881cfeb2a644911} 
+void bt\+\_\+sync\+\_\+all (\begin{DoxyParamCaption}\item[{const char \texorpdfstring{$\ast$}{*}}]{dir}{}\end{DoxyParamCaption})}
+
+
+
+Synchronizes all session files with the remote device. 
+
+
+\begin{DoxyParams}{Parameters}
+{\em dir} & The directory to scan for session files. \\
+\hline
+\end{DoxyParams}
+\Hypertarget{bluetooth__sync_8h_af8911a12ab144f4ef1f3c5a0ff378d0b}\index{bluetooth\_sync.h@{bluetooth\_sync.h}!bt\_wait\_for\_ack@{bt\_wait\_for\_ack}}
+\index{bt\_wait\_for\_ack@{bt\_wait\_for\_ack}!bluetooth\_sync.h@{bluetooth\_sync.h}}
+\doxysubsubsection{\texorpdfstring{bt\_wait\_for\_ack()}{bt\_wait\_for\_ack()}}
+{\footnotesize\ttfamily \label{bluetooth__sync_8h_af8911a12ab144f4ef1f3c5a0ff378d0b} 
+bool bt\+\_\+wait\+\_\+for\+\_\+ack (\begin{DoxyParamCaption}{}{}\end{DoxyParamCaption})}
+
+
+
+Waits for an ACK from the remote device. 
+
+\begin{DoxyReturn}{Returns}
+true if ACK is received within timeout, false otherwise. 
+\end{DoxyReturn}
+\Hypertarget{bluetooth__sync_8h_ac73905e8bbbdb3c1de489756703c8bdd}\index{bluetooth\_sync.h@{bluetooth\_sync.h}!hasSessionFiles@{hasSessionFiles}}
+\index{hasSessionFiles@{hasSessionFiles}!bluetooth\_sync.h@{bluetooth\_sync.h}}
+\doxysubsubsection{\texorpdfstring{hasSessionFiles()}{hasSessionFiles()}}
+{\footnotesize\ttfamily \label{bluetooth__sync_8h_ac73905e8bbbdb3c1de489756703c8bdd} 
+bool has\+Session\+Files (\begin{DoxyParamCaption}{}{}\end{DoxyParamCaption})}
+
+
+
+Checks if there are any session files to sync. 
+
+\begin{DoxyReturn}{Returns}
+true if session files exist, false otherwise. 
+\end{DoxyReturn}

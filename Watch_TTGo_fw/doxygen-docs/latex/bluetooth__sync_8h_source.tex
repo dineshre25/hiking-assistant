@@ -1,0 +1,29 @@
+\doxysection{bluetooth\+\_\+sync.\+h}
+\hypertarget{bluetooth__sync_8h_source}{}\label{bluetooth__sync_8h_source}\index{src/bluetooth\_sync.h@{src/bluetooth\_sync.h}}
+\doxymbox{\hyperlink{bluetooth__sync_8h}{Go to the documentation of this file.}}
+\begin{DoxyCode}{0}
+\DoxyCodeLine{00001\ \textcolor{preprocessor}{\#ifndef\ \_BLUETOOTH\_SYNC\_H\_}}
+\DoxyCodeLine{00002\ \textcolor{preprocessor}{\#define\ \_BLUETOOTH\_SYNC\_H\_}}
+\DoxyCodeLine{00003\ }
+\DoxyCodeLine{00004\ \textcolor{preprocessor}{\#include\ "{}\doxymbox{\hyperlink{config_8h}{config.h}}"{}}}
+\DoxyCodeLine{00005\ }
+\DoxyCodeLine{00006\ \textcolor{preprocessor}{\#define\ CHUNK\_SIZE\ \ \ \ \ \ 64\ \ \ \ }}
+\DoxyCodeLine{00007\ \textcolor{preprocessor}{\#define\ ACK\_TIMEOUT\_MS\ \ 5000\ \ }}
+\DoxyCodeLine{00008\ \textcolor{preprocessor}{\#define\ ACK\_CHAR\ \ \ \ \ \ \ \ 'r'\ \ \ }}
+\DoxyCodeLine{00009\ \textcolor{preprocessor}{\#define\ HANDSHAKE\_CHAR\ \ 'c'\ \ \ }}
+\DoxyCodeLine{00010\ }
+\DoxyCodeLine{00011\ }
+\DoxyCodeLine{00016\ \textcolor{keywordtype}{bool}\ \doxymbox{\hyperlink{bluetooth__sync_8h_ad00174cbbebab4c4155dfa7956894d33}{bt\_check\_handshake}}();}
+\DoxyCodeLine{00017\ }
+\DoxyCodeLine{00022\ \textcolor{keywordtype}{bool}\ \doxymbox{\hyperlink{bluetooth__sync_8h_af8911a12ab144f4ef1f3c5a0ff378d0b}{bt\_wait\_for\_ack}}();}
+\DoxyCodeLine{00023\ }
+\DoxyCodeLine{00029\ \textcolor{keywordtype}{bool}\ \doxymbox{\hyperlink{bluetooth__sync_8h_a64293185f8fd12b3bc03383645e2b95d}{bt\_send\_file}}(\textcolor{keyword}{const}\ \textcolor{keywordtype}{char}\ *path);}
+\DoxyCodeLine{00030\ }
+\DoxyCodeLine{00035\ \textcolor{keywordtype}{void}\ \doxymbox{\hyperlink{bluetooth__sync_8h_acca50194501713180881cfeb2a644911}{bt\_sync\_all}}(\textcolor{keyword}{const}\ \textcolor{keywordtype}{char}\ *dir);}
+\DoxyCodeLine{00036\ }
+\DoxyCodeLine{00041\ \textcolor{keywordtype}{bool}\ \doxymbox{\hyperlink{bluetooth__sync_8h_ac73905e8bbbdb3c1de489756703c8bdd}{hasSessionFiles}}();}
+\DoxyCodeLine{00042\ }
+\DoxyCodeLine{00043\ }
+\DoxyCodeLine{00044\ \textcolor{preprocessor}{\#endif\ }\textcolor{comment}{//\_BLUETOOTH\_SYNC\_H\_}}
+
+\end{DoxyCode}

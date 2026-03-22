@@ -1,0 +1,64 @@
+\doxysection{config.\+h}
+\hypertarget{config_8h_source}{}\label{config_8h_source}\index{src/config.h@{src/config.h}}
+\doxymbox{\hyperlink{config_8h}{Go to the documentation of this file.}}
+\begin{DoxyCode}{0}
+\DoxyCodeLine{00001\ \textcolor{preprocessor}{\#ifndef\ \_CONFIG\_H\_}}
+\DoxyCodeLine{00002\ \textcolor{preprocessor}{\#define\ \_CONFIG\_H\_}}
+\DoxyCodeLine{00003\ }
+\DoxyCodeLine{00004\ \textcolor{preprocessor}{\#include\ <Arduino.h>}}
+\DoxyCodeLine{00005\ }
+\DoxyCodeLine{00006\ \textcolor{comment}{//\ =>\ Hardware\ select}}
+\DoxyCodeLine{00007\ \textcolor{preprocessor}{\#define\ LILYGO\_WATCH\_2020\_V2\ \ \ \ \ \ \ \ \ \ \ \ \ }\textcolor{comment}{//To\ use\ T-\/Watch2020\ V2,\ please\ uncomment\ this\ line}}
+\DoxyCodeLine{00008\ \textcolor{comment}{//\#define\ LILYGO\_WATCH\_2020\_V3\ \ \ \ \ \ \ \ \ \ \ //To\ use\ T-\/Watch2020\ V2,\ please\ uncomment\ this\ line}}
+\DoxyCodeLine{00009\ \textcolor{preprocessor}{\#include\ <LilyGoWatch.h>}}
+\DoxyCodeLine{00010\ }
+\DoxyCodeLine{00011\ \textcolor{preprocessor}{\#include\ "{}BluetoothSerial.h"{}}}
+\DoxyCodeLine{00012\ \textcolor{preprocessor}{\#include\ <stdio.h>}}
+\DoxyCodeLine{00013\ \textcolor{preprocessor}{\#include\ <stdlib.h>}}
+\DoxyCodeLine{00014\ \textcolor{preprocessor}{\#include\ <cmath>}}
+\DoxyCodeLine{00015\ \textcolor{preprocessor}{\#include\ "{}\doxymbox{\hyperlink{utils_8h}{utils.h}}"{}}}
+\DoxyCodeLine{00016\ \textcolor{preprocessor}{\#include\ "{}\doxymbox{\hyperlink{_session_8h}{Session.h}}"{}}}
+\DoxyCodeLine{00017\ }
+\DoxyCodeLine{00018\ \textcolor{comment}{//\ FSM\ state}}
+\DoxyCodeLine{00019\ \textcolor{keyword}{enum}\ \doxymbox{\hyperlink{config_8h_aa51313be2faacb739a18fdeecefbac75}{SystemState}}\ \{\ \doxymbox{\hyperlink{config_8h_aa51313be2faacb739a18fdeecefbac75afd6a0e4343048b10646dd2976cc5ad18}{IDLE}},\ \doxymbox{\hyperlink{config_8h_aa51313be2faacb739a18fdeecefbac75a513cd14b983e140784dec087e81d3226}{START\_HIK}},\ \doxymbox{\hyperlink{config_8h_aa51313be2faacb739a18fdeecefbac75a02f7e51b11b5a892fad427ed31bfbc27}{PAUSED\_HIK}},\ \doxymbox{\hyperlink{config_8h_aa51313be2faacb739a18fdeecefbac75a6db3c33d44dea592101d4de6b62de7e2}{STOP\_HIK}}\ \};}
+\DoxyCodeLine{00020\ }
+\DoxyCodeLine{00021\ \textcolor{comment}{//\ -\/-\/-\/\ EXTERN\ GLOBAL\ VARIABLES\ (Instantiated\ in\ main.cpp)\ -\/-\/-\/}}
+\DoxyCodeLine{00022\ \textcolor{keyword}{extern}\ TTGOClass\ *\doxymbox{\hyperlink{config_8h_ad33fa271f37e81639a7a32273d0e40db}{watch}};}
+\DoxyCodeLine{00023\ \textcolor{keyword}{extern}\ TFT\_eSPI\ *\doxymbox{\hyperlink{config_8h_ad4b71e124dca192cc08cf144e2a824de}{tft}};}
+\DoxyCodeLine{00024\ \textcolor{keyword}{extern}\ BMA\ *\doxymbox{\hyperlink{config_8h_a6172da94717c11665f281c297ac63942}{sensor}};}
+\DoxyCodeLine{00025\ \textcolor{keyword}{extern}\ TFT\_eSprite\ *\doxymbox{\hyperlink{config_8h_ae82b02ff4bdd264246576277ffe30bbf}{statusBar}};}
+\DoxyCodeLine{00026\ \textcolor{keyword}{extern}\ BluetoothSerial\ \doxymbox{\hyperlink{config_8h_a1ea47e148eab76ef3fc8dc36ba58a9b1}{SerialBT}};}
+\DoxyCodeLine{00027\ \textcolor{keyword}{extern}\ TinyGPSPlus\ *\doxymbox{\hyperlink{config_8h_a765f8a4a51d4fa63f1bc97b1a8d972f2}{gps}};}
+\DoxyCodeLine{00028\ \textcolor{keyword}{extern}\ HardwareSerial\ *\doxymbox{\hyperlink{config_8h_a4aff2a8616b3994b539a4d409f06dc6f}{GNSS}};}
+\DoxyCodeLine{00029\ }
+\DoxyCodeLine{00030\ \textcolor{keyword}{extern}\ \textcolor{keyword}{volatile}\ \doxymbox{\hyperlink{config_8h_aa51313be2faacb739a18fdeecefbac75}{SystemState}}\ \doxymbox{\hyperlink{config_8h_a7112fb5de96886540bcd5e64351f0e09}{state}};}
+\DoxyCodeLine{00031\ \textcolor{keyword}{extern}\ \doxymbox{\hyperlink{config_8h_aa51313be2faacb739a18fdeecefbac75}{SystemState}}\ \doxymbox{\hyperlink{config_8h_af524ffed3dce221748e3d349370e7e22}{lastState}};}
+\DoxyCodeLine{00032\ \textcolor{keyword}{extern}\ uint8\_t\ \doxymbox{\hyperlink{config_8h_a266eef8177edcf1b92532e7e77fa477f}{btState}};}
+\DoxyCodeLine{00033\ \textcolor{keyword}{extern}\ uint8\_t\ \doxymbox{\hyperlink{config_8h_a0345f0555c600f5d0df3dfec44d696d7}{gpsReady}};}
+\DoxyCodeLine{00034\ \textcolor{keyword}{extern}\ \textcolor{keyword}{volatile}\ uint32\_t\ \doxymbox{\hyperlink{config_8h_ac4a6167e09cdee2008ec12657afc93f2}{gpsSats}};}
+\DoxyCodeLine{00035\ \textcolor{keyword}{extern}\ \textcolor{keyword}{volatile}\ uint32\_t\ \doxymbox{\hyperlink{config_8h_aaade8d7cab2c2802704f06741ad37ade}{step}};}
+\DoxyCodeLine{00036\ \textcolor{keyword}{extern}\ \textcolor{keyword}{volatile}\ \textcolor{keywordtype}{float}\ \doxymbox{\hyperlink{config_8h_a8bc5a38493deefd1cb00eb5f0a689875}{dist}};}
+\DoxyCodeLine{00037\ }
+\DoxyCodeLine{00038\ \textcolor{keyword}{extern}\ uint32\_t\ \doxymbox{\hyperlink{config_8h_a1f9bc344f0447babf339ab9dd24b2e19}{lastActivityTime}};}
+\DoxyCodeLine{00039\ \textcolor{keyword}{extern}\ \textcolor{keyword}{const}\ uint32\_t\ \doxymbox{\hyperlink{config_8h_a05265f771a890669495e0216e08edda2}{screenTimeout}};}
+\DoxyCodeLine{00040\ \textcolor{keyword}{extern}\ \textcolor{keywordtype}{bool}\ \doxymbox{\hyperlink{config_8h_a2ce6c012185286bbe21651c521d04fc6}{displayIsOn}};}
+\DoxyCodeLine{00041\ \textcolor{keyword}{extern}\ uint32\_t\ \doxymbox{\hyperlink{config_8h_aff45e79ae152ae31973951a4ea5a900d}{totalActiveMillis}};}
+\DoxyCodeLine{00042\ \textcolor{keyword}{extern}\ uint32\_t\ \doxymbox{\hyperlink{config_8h_ac553e94f04fdba7488bfa8d6240ff6e0}{lastResumeTime}};}
+\DoxyCodeLine{00043\ \textcolor{keyword}{extern}\ \textcolor{keyword}{volatile}\ \textcolor{keywordtype}{bool}\ \doxymbox{\hyperlink{config_8h_a1eff21d0d48068fefc875b843986e636}{irqButton}};}
+\DoxyCodeLine{00044\ \textcolor{keyword}{extern}\ \textcolor{keyword}{volatile}\ \textcolor{keywordtype}{bool}\ \doxymbox{\hyperlink{config_8h_adec502ff31cd233321385b7dfdc5eb28}{step\_irq}};}
+\DoxyCodeLine{00045\ }
+\DoxyCodeLine{00046\ \textcolor{comment}{//\ FreeRTOS\ Handles}}
+\DoxyCodeLine{00047\ \textcolor{keyword}{extern}\ SemaphoreHandle\_t\ \doxymbox{\hyperlink{config_8h_aae8e1f821511d56eeade72a6069ec5d4}{xTFTMutex}};}
+\DoxyCodeLine{00048\ \textcolor{keyword}{extern}\ QueueHandle\_t\ \doxymbox{\hyperlink{config_8h_a1b9d5005e266a5f95eb420f92aeebc8c}{xGPSQueue}};}
+\DoxyCodeLine{00049\ }
+\DoxyCodeLine{00050\ \textcolor{keyword}{extern}\ TaskHandle\_t\ \doxymbox{\hyperlink{config_8h_aab018e6d59064e014acb556c91cfff78}{xGPSTaskHandle}};}
+\DoxyCodeLine{00051\ \textcolor{keyword}{extern}\ TaskHandle\_t\ \doxymbox{\hyperlink{config_8h_af360ac9a2fa36d1c2160ad5582d7e6e7}{xStepTaskHandle}};}
+\DoxyCodeLine{00052\ \textcolor{keyword}{extern}\ TaskHandle\_t\ \doxymbox{\hyperlink{config_8h_aec64716069a12d2aca259332c463ff4e}{xStorageTaskHandle}};}
+\DoxyCodeLine{00053\ \textcolor{keyword}{extern}\ TaskHandle\_t\ \doxymbox{\hyperlink{config_8h_a49671fb32195a3158aa0f866cd6e5a2f}{xDisplayHikeStatusTaskHandle}};}
+\DoxyCodeLine{00054\ \textcolor{keyword}{extern}\ TaskHandle\_t\ \doxymbox{\hyperlink{config_8h_a5196e46875551b20115a92abaa99b86a}{xGNSSTaskHandle}};}
+\DoxyCodeLine{00055\ \textcolor{keyword}{extern}\ TaskHandle\_t\ \doxymbox{\hyperlink{config_8h_aad926bec577eaa520c0567ee749b915c}{xBTTaskHandle}};}
+\DoxyCodeLine{00056\ }
+\DoxyCodeLine{00057\ }
+\DoxyCodeLine{00058\ \textcolor{preprocessor}{\#endif\ }\textcolor{comment}{//\_CONFIG\_H\_}}
+
+\end{DoxyCode}

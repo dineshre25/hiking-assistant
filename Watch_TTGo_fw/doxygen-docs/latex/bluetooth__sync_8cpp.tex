@@ -1,0 +1,93 @@
+\doxysection{src/\+bluetooth\+\_\+sync.cpp File Reference}
+\hypertarget{bluetooth__sync_8cpp}{}\label{bluetooth__sync_8cpp}\index{src/bluetooth\_sync.cpp@{src/bluetooth\_sync.cpp}}
+{\ttfamily \+\#include "{}bluetooth\+\_\+sync.\+h"{}}\newline
+\doxysubsubsection*{Functions}
+\begin{DoxyCompactItemize}
+\item 
+bool \doxymbox{\hyperlink{bluetooth__sync_8cpp_ad00174cbbebab4c4155dfa7956894d33}{bt\+\_\+check\+\_\+handshake}} ()
+\begin{DoxyCompactList}\small\item\em Checks for a handshake character from the remote device. \end{DoxyCompactList}\item 
+bool \doxymbox{\hyperlink{bluetooth__sync_8cpp_af8911a12ab144f4ef1f3c5a0ff378d0b}{bt\+\_\+wait\+\_\+for\+\_\+ack}} ()
+\begin{DoxyCompactList}\small\item\em Waits for an ACK from the remote device. \end{DoxyCompactList}\item 
+bool \doxymbox{\hyperlink{bluetooth__sync_8cpp_a64293185f8fd12b3bc03383645e2b95d}{bt\+\_\+send\+\_\+file}} (const char \texorpdfstring{$\ast$}{*}path)
+\begin{DoxyCompactList}\small\item\em Sends a file over Bluetooth. \end{DoxyCompactList}\item 
+void \doxymbox{\hyperlink{bluetooth__sync_8cpp_acca50194501713180881cfeb2a644911}{bt\+\_\+sync\+\_\+all}} (const char \texorpdfstring{$\ast$}{*}dir)
+\begin{DoxyCompactList}\small\item\em Synchronizes all session files with the remote device. \end{DoxyCompactList}\item 
+bool \doxymbox{\hyperlink{bluetooth__sync_8cpp_ac73905e8bbbdb3c1de489756703c8bdd}{has\+Session\+Files}} ()
+\begin{DoxyCompactList}\small\item\em Checks if there are any session files to sync. \end{DoxyCompactList}\end{DoxyCompactItemize}
+
+
+\label{doc-func-members}
+\Hypertarget{bluetooth__sync_8cpp_doc-func-members}
+\doxysubsection{Function Documentation}
+\Hypertarget{bluetooth__sync_8cpp_ad00174cbbebab4c4155dfa7956894d33}\index{bluetooth\_sync.cpp@{bluetooth\_sync.cpp}!bt\_check\_handshake@{bt\_check\_handshake}}
+\index{bt\_check\_handshake@{bt\_check\_handshake}!bluetooth\_sync.cpp@{bluetooth\_sync.cpp}}
+\doxysubsubsection{\texorpdfstring{bt\_check\_handshake()}{bt\_check\_handshake()}}
+{\footnotesize\ttfamily \label{bluetooth__sync_8cpp_ad00174cbbebab4c4155dfa7956894d33} 
+bool bt\+\_\+check\+\_\+handshake (\begin{DoxyParamCaption}{}{}\end{DoxyParamCaption})}
+
+
+
+Checks for a handshake character from the remote device. 
+
+\begin{DoxyReturn}{Returns}
+true if handshake is received, false otherwise. 
+\end{DoxyReturn}
+\Hypertarget{bluetooth__sync_8cpp_a64293185f8fd12b3bc03383645e2b95d}\index{bluetooth\_sync.cpp@{bluetooth\_sync.cpp}!bt\_send\_file@{bt\_send\_file}}
+\index{bt\_send\_file@{bt\_send\_file}!bluetooth\_sync.cpp@{bluetooth\_sync.cpp}}
+\doxysubsubsection{\texorpdfstring{bt\_send\_file()}{bt\_send\_file()}}
+{\footnotesize\ttfamily \label{bluetooth__sync_8cpp_a64293185f8fd12b3bc03383645e2b95d} 
+bool bt\+\_\+send\+\_\+file (\begin{DoxyParamCaption}\item[{const char \texorpdfstring{$\ast$}{*}}]{path}{}\end{DoxyParamCaption})}
+
+
+
+Sends a file over Bluetooth. 
+
+
+\begin{DoxyParams}{Parameters}
+{\em path} & The path of the file to send. \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+true on success, false otherwise. 
+\end{DoxyReturn}
+\Hypertarget{bluetooth__sync_8cpp_acca50194501713180881cfeb2a644911}\index{bluetooth\_sync.cpp@{bluetooth\_sync.cpp}!bt\_sync\_all@{bt\_sync\_all}}
+\index{bt\_sync\_all@{bt\_sync\_all}!bluetooth\_sync.cpp@{bluetooth\_sync.cpp}}
+\doxysubsubsection{\texorpdfstring{bt\_sync\_all()}{bt\_sync\_all()}}
+{\footnotesize\ttfamily \label{bluetooth__sync_8cpp_acca50194501713180881cfeb2a644911} 
+void bt\+\_\+sync\+\_\+all (\begin{DoxyParamCaption}\item[{const char \texorpdfstring{$\ast$}{*}}]{dir}{}\end{DoxyParamCaption})}
+
+
+
+Synchronizes all session files with the remote device. 
+
+
+\begin{DoxyParams}{Parameters}
+{\em dir} & The directory to scan for session files. \\
+\hline
+\end{DoxyParams}
+\Hypertarget{bluetooth__sync_8cpp_af8911a12ab144f4ef1f3c5a0ff378d0b}\index{bluetooth\_sync.cpp@{bluetooth\_sync.cpp}!bt\_wait\_for\_ack@{bt\_wait\_for\_ack}}
+\index{bt\_wait\_for\_ack@{bt\_wait\_for\_ack}!bluetooth\_sync.cpp@{bluetooth\_sync.cpp}}
+\doxysubsubsection{\texorpdfstring{bt\_wait\_for\_ack()}{bt\_wait\_for\_ack()}}
+{\footnotesize\ttfamily \label{bluetooth__sync_8cpp_af8911a12ab144f4ef1f3c5a0ff378d0b} 
+bool bt\+\_\+wait\+\_\+for\+\_\+ack (\begin{DoxyParamCaption}{}{}\end{DoxyParamCaption})}
+
+
+
+Waits for an ACK from the remote device. 
+
+\begin{DoxyReturn}{Returns}
+true if ACK is received within timeout, false otherwise. 
+\end{DoxyReturn}
+\Hypertarget{bluetooth__sync_8cpp_ac73905e8bbbdb3c1de489756703c8bdd}\index{bluetooth\_sync.cpp@{bluetooth\_sync.cpp}!hasSessionFiles@{hasSessionFiles}}
+\index{hasSessionFiles@{hasSessionFiles}!bluetooth\_sync.cpp@{bluetooth\_sync.cpp}}
+\doxysubsubsection{\texorpdfstring{hasSessionFiles()}{hasSessionFiles()}}
+{\footnotesize\ttfamily \label{bluetooth__sync_8cpp_ac73905e8bbbdb3c1de489756703c8bdd} 
+bool has\+Session\+Files (\begin{DoxyParamCaption}{}{}\end{DoxyParamCaption})}
+
+
+
+Checks if there are any session files to sync. 
+
+\begin{DoxyReturn}{Returns}
+true if session files exist, false otherwise. 
+\end{DoxyReturn}
