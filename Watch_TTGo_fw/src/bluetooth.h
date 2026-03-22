@@ -38,6 +38,7 @@ bool bt_wait_for_ack() {
     while (millis() - start < ACK_TIMEOUT_MS) {
         if (SerialBT.available()) {
             if (SerialBT.read() == ACK_CHAR) {
+                Serial.println("ACK received");
                 return true;
             }
         }
@@ -49,7 +50,7 @@ bool bt_wait_for_ack() {
 /*
  * bt_send_file(path)
  * Reads a file from LittleFS and sends it over BT
- * Returns: true if file was sent and ACK received.
+ * Returns: true if file suwas sent and ACK received.
  *          false if file not found or ACK timed out.
  */
 bool bt_send_file(const char *path) {
@@ -81,38 +82,46 @@ void bt_sync_all(const char *dir) {
         return;
     }
 
-    // send step file first
+    // Phase 1: Sync and Delete Step Files
     File entry = root.openNextFile();
     while (entry) {
         if (!entry.isDirectory()) {
             String name = entry.name();
+            String fullPath = entry.path(); // Get full path before closing
+            
             if (name.endsWith("_step.json")) {
-                bool ok = bt_send_file(entry.path());
+                entry.close(); // CRITICAL: Close the handle before sending/deleting
+                bool ok = bt_send_file(fullPath.c_str());
                 if (ok) {
-                    LITTLEFS.remove(entry.path());
-                    vTaskDelay(pdMS_TO_TICKS(100)); // Give some time to delete the file
+                    // Use your utility function for robust deletion
+                    deleteFile(LITTLEFS, fullPath.c_str()); 
+                    vTaskDelay(pdMS_TO_TICKS(150)); 
                 }
+            } else {
+                entry.close();
             }
         }
         entry = root.openNextFile();
     }
     root.close();
 
-    // send gps file
+    // Phase 2: Sync and Delete GPS Files
     root = LITTLEFS.open(dir);
-    if (!root || !root.isDirectory()) {
-        return;
-    }
     entry = root.openNextFile();
     while (entry) {
         if (!entry.isDirectory()) {
             String name = entry.name();
+            String fullPath = entry.path();
+
             if (name.endsWith("_gps.json")) {
-                bool ok = bt_send_file(entry.path());
+                entry.close(); // CRITICAL: Close handle
+                bool ok = bt_send_file(fullPath.c_str());
                 if (ok) {
-                    LITTLEFS.remove(entry.path());
-                    vTaskDelay(pdMS_TO_TICKS(100));
+                    deleteFile(LITTLEFS, fullPath.c_str());
+                    vTaskDelay(pdMS_TO_TICKS(150));
                 }
+            } else {
+                entry.close();
             }
         }
         entry = root.openNextFile();
@@ -161,8 +170,8 @@ void xBTTask(void *pvParameters) {
                 SerialBT.disconnect();
                 SerialBT.end();
                 btState=0;
-                break;
                 vTaskSuspend(xBTTaskHandle);
+                break;
             }
         }
         SerialBT.disconnect();

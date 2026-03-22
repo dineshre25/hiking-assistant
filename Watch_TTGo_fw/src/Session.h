@@ -47,6 +47,8 @@ public:
         char buffer[64];
         snprintf(buffer, sizeof(buffer), "{ \"session_id\": %u, \"coords\": [", id);
         writeFile(LITTLEFS, gpsfile, buffer);
+        Serial.printf("Session ID: %u\n", id);
+
     }
 
     void update_session(float l, float ln, const char* ts){

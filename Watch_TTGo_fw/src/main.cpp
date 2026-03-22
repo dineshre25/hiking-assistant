@@ -117,8 +117,6 @@ void initHikeWatch()
 void vStepTask(void *pvParameters){
     const TickType_t xFrequency = pdMS_TO_TICKS(4000); 
     TickType_t xLastWakeTime = xTaskGetTickCount();
-    sensor->enableAccel();
-    sensor->resetStepCounter();
     for(;;){
         vTaskDelayUntil(&xLastWakeTime, xFrequency);
         if (step_irq) {
@@ -176,19 +174,18 @@ void vGPSTask(void *pvParameters) {
 
         double lat = 0.0, lon = 0.0;
         char timeStr[25];
-        if (gps->location.isValid() && gps->location.isUpdated()) {
+        if (gps->location.isValid()) {
             gpsReady = 2;
             lat = gps->location.lat();
             lon = gps->location.lng();
             snprintf(timeStr, sizeof(timeStr), "%04d-%02d-%02d %02d:%02d:%02d",
                      gps->date.year(), gps->date.month(), gps->date.day(),
                      gps->time.hour() + 2, gps->time.minute(), gps->time.second());
+            current_session.update_session(lat, lon, timeStr);
+            xQueueSend(xGPSQueue, &current_session, 0);
         } else {
             strlcpy(timeStr, watch->rtc->formatDateTime(), sizeof(timeStr));
         }
-
-        current_session.update_session(lat, lon, timeStr);
-        xQueueSend(xGPSQueue, &current_session, 0);
     }
 }
 
@@ -379,6 +376,7 @@ void setup()
     state = IDLE;
 
     SerialBT.end();
+    watch->setBrightness(60);
     //wipeAllData();
 }
 
@@ -478,7 +476,7 @@ void loop()
                 lastActivityTime = millis();
                 if (x >= 20 && x <= 110 && y >= 180 && y <= 230) {
                     state = PAUSED_HIK; // Switch State
-                    suspendHikTasks();
+                    killHikTasks();
                     while(watch->getTouch(x,y)){
                         vTaskDelay(pdMS_TO_TICKS(20));
                     }
@@ -503,9 +501,6 @@ void loop()
             lastState = state;
             // 1. Calculate the active time up to this exact moment
             totalActiveMillis += (millis() - lastResumeTime);
-
-            // 2. Freeze tasks and turn off sensors
-           // suspendHikTasks();
             drawPausedGUI();
             
         }

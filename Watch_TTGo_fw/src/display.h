@@ -8,14 +8,14 @@ void drawStartButton() {
     if (xSemaphoreTake(xTFTMutex, portMAX_DELAY) == pdTRUE) {
         watch->tft->fillScreen(TFT_BLACK);
         
-        // Aesthetic Button: Centered horizontally, placed in the lower-middle
-        // x: 30, y: 140, width: 180, height: 60
-        watch->tft->fillRoundRect(30, 140, 180, 60, 10, TFT_GREEN);
+        // Aesthetic Rounded Button: Centered at x=120, y=170
+        // Width: 180 (from 30 to 210), Height: 60 (from 140 to 200)
+        watch->tft->fillRoundRect(30, 140, 180, 60, 15, TFT_GREEN);
         
         watch->tft->setTextColor(TFT_BLACK);
-        watch->tft->setTextDatum(MC_DATUM); // Center text alignment
+        watch->tft->setTextDatum(MC_DATUM); // Center alignment
         watch->tft->drawString("START HIKE", 120, 170, 4);
-        watch->tft->setTextDatum(TL_DATUM); // Reset to top-left for other tasks
+        watch->tft->setTextDatum(TL_DATUM); // Reset alignment
         
         xSemaphoreGive(xTFTMutex);
     }     

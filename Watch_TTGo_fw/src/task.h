@@ -46,10 +46,10 @@ void killHikTasks(){
 
 void suspendHikTasks() {
     // Freeze the tasks
-    if (xGPSTaskHandle != NULL) vTaskSuspend(xGPSTaskHandle);
+    //if (xGPSTaskHandle != NULL) vTaskSuspend(xGPSTaskHandle);
     if (xStepTaskHandle != NULL) vTaskSuspend(xStepTaskHandle);
     if (xDisplayHikeStatusTaskHandle != NULL) vTaskSuspend(xDisplayHikeStatusTaskHandle);
-    if(xGNSSTaskHandle != NULL) vTaskSuspend(xGNSSTaskHandle);
+    //if(xGNSSTaskHandle != NULL) vTaskSuspend(xGNSSTaskHandle);
     
     // Turn off hardware to save power while paused
     stopSensors(); 
@@ -71,15 +71,16 @@ void wipeAllData() {
     watch->tft->fillScreen(TFT_RED);
     watch->tft->drawString("Formatting FS...", 20, 100, 4);
     
-    // This completely wipes the LittleFS partition and recreates the structure
     if(LITTLEFS.format()) {
         Serial.println("LittleFS Formatted Successfully");
         watch->tft->fillScreen(TFT_GREEN);
         watch->tft->drawString("Wipe Complete", 20, 100, 4);
+        watch->tft->drawString("Restarting...", 20, 130, 4);
+        
+        delay(3000); 
     } else {
         Serial.println("LittleFS Format Failed");
     }
-    delay(2000);
 }
 
 #endif //_TASK_H_
