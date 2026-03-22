@@ -1,0 +1,124 @@
+\doxysection{src/\+utils.h File Reference}
+\hypertarget{utils_8h}{}\label{utils_8h}\index{src/utils.h@{src/utils.h}}
+{\ttfamily \+\#include "{}FS.\+h"{}}\newline
+{\ttfamily \+\#include $<$LITTLEFS.\+h$>$}\newline
+\doxysubsubsection*{Macros}
+\begin{DoxyCompactItemize}
+\item 
+\+\#define \doxymbox{\hyperlink{utils_8h_a5b559579eddcd21e8b9b05ed91a875a9}{FORMAT\+\_\+\+LITTLEFS\+\_\+\+IF\+\_\+\+FAILED}}~true
+\end{DoxyCompactItemize}
+\doxysubsubsection*{Functions}
+\begin{DoxyCompactItemize}
+\item 
+void \doxymbox{\hyperlink{utils_8h_a8841578fe91cace6206676f0e751cab5}{list\+Dir}} (fs::\+\+FS \&fs, const char \texorpdfstring{$\ast$}{*}dirname, uint8\+\_\+t levels)
+\item 
+void \doxymbox{\hyperlink{utils_8h_ad77305a327c7e9593872e3a1cc5a3eae}{create\+Dir}} (fs::\+\+FS \&fs, const char \texorpdfstring{$\ast$}{*}path)
+\item 
+void \doxymbox{\hyperlink{utils_8h_a4bb1688c9435a8de57b1742b9b51c4c0}{remove\+Dir}} (fs::\+\+FS \&fs, const char \texorpdfstring{$\ast$}{*}path)
+\item 
+void \doxymbox{\hyperlink{utils_8h_a39694d8c816730fe5b678b70afa424ed}{read\+File}} (fs::\+\+FS \&fs, const char \texorpdfstring{$\ast$}{*}path)
+\item 
+void \doxymbox{\hyperlink{utils_8h_adfdfe491c3b951586aeba25a0b8ccf80}{write\+File}} (fs::\+\+FS \&fs, const char \texorpdfstring{$\ast$}{*}path, const char \texorpdfstring{$\ast$}{*}message)
+\item 
+void \doxymbox{\hyperlink{utils_8h_a22c708660ca240d82a93c9ab590d4410}{append\+File}} (fs::\+\+FS \&fs, const char \texorpdfstring{$\ast$}{*}path, const char \texorpdfstring{$\ast$}{*}message)
+\item 
+void \doxymbox{\hyperlink{utils_8h_a79399a113c185d123e34bbeadda754a9}{rename\+File}} (fs::\+\+FS \&fs, const char \texorpdfstring{$\ast$}{*}path1, const char \texorpdfstring{$\ast$}{*}path2)
+\item 
+void \doxymbox{\hyperlink{utils_8h_a539a0ab36133d19baf630c5f09367c1d}{delete\+File}} (fs::\+\+FS \&fs, const char \texorpdfstring{$\ast$}{*}path)
+\item 
+void \doxymbox{\hyperlink{utils_8h_a4a3d267d7b73b6f9604b0b55f74202e0}{write\+File2}} (fs::\+\+FS \&fs, const char \texorpdfstring{$\ast$}{*}path, const char \texorpdfstring{$\ast$}{*}message)
+\item 
+void \doxymbox{\hyperlink{utils_8h_ae2df29c81a73d220efa076682335c95b}{delete\+File2}} (fs::\+\+FS \&fs, const char \texorpdfstring{$\ast$}{*}path)
+\item 
+void \doxymbox{\hyperlink{utils_8h_a1acef0caff02583811c28f94f7c3ca47}{test\+File\+IO}} (fs::\+\+FS \&fs, const char \texorpdfstring{$\ast$}{*}path)
+\item 
+bool \doxymbox{\hyperlink{utils_8h_a416b744623fdd5e8a05c4b9b51b08f2b}{has\+Files}} (fs::\+\+FS \&fs)
+\end{DoxyCompactItemize}
+
+
+\label{doc-define-members}
+\Hypertarget{utils_8h_doc-define-members}
+\doxysubsection{Macro Definition Documentation}
+\Hypertarget{utils_8h_a5b559579eddcd21e8b9b05ed91a875a9}\index{utils.h@{utils.h}!FORMAT\_LITTLEFS\_IF\_FAILED@{FORMAT\_LITTLEFS\_IF\_FAILED}}
+\index{FORMAT\_LITTLEFS\_IF\_FAILED@{FORMAT\_LITTLEFS\_IF\_FAILED}!utils.h@{utils.h}}
+\doxysubsubsection{\texorpdfstring{FORMAT\_LITTLEFS\_IF\_FAILED}{FORMAT\_LITTLEFS\_IF\_FAILED}}
+{\footnotesize\ttfamily \label{utils_8h_a5b559579eddcd21e8b9b05ed91a875a9} 
+\+\#define FORMAT\+\_\+\+LITTLEFS\+\_\+\+IF\+\_\+\+FAILED~true}
+
+
+
+\label{doc-func-members}
+\Hypertarget{utils_8h_doc-func-members}
+\doxysubsection{Function Documentation}
+\Hypertarget{utils_8h_a22c708660ca240d82a93c9ab590d4410}\index{utils.h@{utils.h}!appendFile@{appendFile}}
+\index{appendFile@{appendFile}!utils.h@{utils.h}}
+\doxysubsubsection{\texorpdfstring{appendFile()}{appendFile()}}
+{\footnotesize\ttfamily \label{utils_8h_a22c708660ca240d82a93c9ab590d4410} 
+void append\+File (\begin{DoxyParamCaption}\item[{fs::\+\+FS \&}]{fs}{, }\item[{const char \texorpdfstring{$\ast$}{*}}]{path}{, }\item[{const char \texorpdfstring{$\ast$}{*}}]{message}{}\end{DoxyParamCaption})}
+
+\Hypertarget{utils_8h_ad77305a327c7e9593872e3a1cc5a3eae}\index{utils.h@{utils.h}!createDir@{createDir}}
+\index{createDir@{createDir}!utils.h@{utils.h}}
+\doxysubsubsection{\texorpdfstring{createDir()}{createDir()}}
+{\footnotesize\ttfamily \label{utils_8h_ad77305a327c7e9593872e3a1cc5a3eae} 
+void create\+Dir (\begin{DoxyParamCaption}\item[{fs::\+\+FS \&}]{fs}{, }\item[{const char \texorpdfstring{$\ast$}{*}}]{path}{}\end{DoxyParamCaption})}
+
+\Hypertarget{utils_8h_a539a0ab36133d19baf630c5f09367c1d}\index{utils.h@{utils.h}!deleteFile@{deleteFile}}
+\index{deleteFile@{deleteFile}!utils.h@{utils.h}}
+\doxysubsubsection{\texorpdfstring{deleteFile()}{deleteFile()}}
+{\footnotesize\ttfamily \label{utils_8h_a539a0ab36133d19baf630c5f09367c1d} 
+void delete\+File (\begin{DoxyParamCaption}\item[{fs::\+\+FS \&}]{fs}{, }\item[{const char \texorpdfstring{$\ast$}{*}}]{path}{}\end{DoxyParamCaption})}
+
+\Hypertarget{utils_8h_ae2df29c81a73d220efa076682335c95b}\index{utils.h@{utils.h}!deleteFile2@{deleteFile2}}
+\index{deleteFile2@{deleteFile2}!utils.h@{utils.h}}
+\doxysubsubsection{\texorpdfstring{deleteFile2()}{deleteFile2()}}
+{\footnotesize\ttfamily \label{utils_8h_ae2df29c81a73d220efa076682335c95b} 
+void delete\+File2 (\begin{DoxyParamCaption}\item[{fs::\+\+FS \&}]{fs}{, }\item[{const char \texorpdfstring{$\ast$}{*}}]{path}{}\end{DoxyParamCaption})}
+
+\Hypertarget{utils_8h_a416b744623fdd5e8a05c4b9b51b08f2b}\index{utils.h@{utils.h}!hasFiles@{hasFiles}}
+\index{hasFiles@{hasFiles}!utils.h@{utils.h}}
+\doxysubsubsection{\texorpdfstring{hasFiles()}{hasFiles()}}
+{\footnotesize\ttfamily \label{utils_8h_a416b744623fdd5e8a05c4b9b51b08f2b} 
+bool has\+Files (\begin{DoxyParamCaption}\item[{fs::\+\+FS \&}]{fs}{}\end{DoxyParamCaption})\hspace{0.3cm}{\ttfamily [inline]}}
+
+\Hypertarget{utils_8h_a8841578fe91cace6206676f0e751cab5}\index{utils.h@{utils.h}!listDir@{listDir}}
+\index{listDir@{listDir}!utils.h@{utils.h}}
+\doxysubsubsection{\texorpdfstring{listDir()}{listDir()}}
+{\footnotesize\ttfamily \label{utils_8h_a8841578fe91cace6206676f0e751cab5} 
+void list\+Dir (\begin{DoxyParamCaption}\item[{fs::\+\+FS \&}]{fs}{, }\item[{const char \texorpdfstring{$\ast$}{*}}]{dirname}{, }\item[{uint8\+\_\+t}]{levels}{}\end{DoxyParamCaption})}
+
+\Hypertarget{utils_8h_a39694d8c816730fe5b678b70afa424ed}\index{utils.h@{utils.h}!readFile@{readFile}}
+\index{readFile@{readFile}!utils.h@{utils.h}}
+\doxysubsubsection{\texorpdfstring{readFile()}{readFile()}}
+{\footnotesize\ttfamily \label{utils_8h_a39694d8c816730fe5b678b70afa424ed} 
+void read\+File (\begin{DoxyParamCaption}\item[{fs::\+\+FS \&}]{fs}{, }\item[{const char \texorpdfstring{$\ast$}{*}}]{path}{}\end{DoxyParamCaption})}
+
+\Hypertarget{utils_8h_a4bb1688c9435a8de57b1742b9b51c4c0}\index{utils.h@{utils.h}!removeDir@{removeDir}}
+\index{removeDir@{removeDir}!utils.h@{utils.h}}
+\doxysubsubsection{\texorpdfstring{removeDir()}{removeDir()}}
+{\footnotesize\ttfamily \label{utils_8h_a4bb1688c9435a8de57b1742b9b51c4c0} 
+void remove\+Dir (\begin{DoxyParamCaption}\item[{fs::\+\+FS \&}]{fs}{, }\item[{const char \texorpdfstring{$\ast$}{*}}]{path}{}\end{DoxyParamCaption})}
+
+\Hypertarget{utils_8h_a79399a113c185d123e34bbeadda754a9}\index{utils.h@{utils.h}!renameFile@{renameFile}}
+\index{renameFile@{renameFile}!utils.h@{utils.h}}
+\doxysubsubsection{\texorpdfstring{renameFile()}{renameFile()}}
+{\footnotesize\ttfamily \label{utils_8h_a79399a113c185d123e34bbeadda754a9} 
+void rename\+File (\begin{DoxyParamCaption}\item[{fs::\+\+FS \&}]{fs}{, }\item[{const char \texorpdfstring{$\ast$}{*}}]{path1}{, }\item[{const char \texorpdfstring{$\ast$}{*}}]{path2}{}\end{DoxyParamCaption})}
+
+\Hypertarget{utils_8h_a1acef0caff02583811c28f94f7c3ca47}\index{utils.h@{utils.h}!testFileIO@{testFileIO}}
+\index{testFileIO@{testFileIO}!utils.h@{utils.h}}
+\doxysubsubsection{\texorpdfstring{testFileIO()}{testFileIO()}}
+{\footnotesize\ttfamily \label{utils_8h_a1acef0caff02583811c28f94f7c3ca47} 
+void test\+File\+IO (\begin{DoxyParamCaption}\item[{fs::\+\+FS \&}]{fs}{, }\item[{const char \texorpdfstring{$\ast$}{*}}]{path}{}\end{DoxyParamCaption})}
+
+\Hypertarget{utils_8h_adfdfe491c3b951586aeba25a0b8ccf80}\index{utils.h@{utils.h}!writeFile@{writeFile}}
+\index{writeFile@{writeFile}!utils.h@{utils.h}}
+\doxysubsubsection{\texorpdfstring{writeFile()}{writeFile()}}
+{\footnotesize\ttfamily \label{utils_8h_adfdfe491c3b951586aeba25a0b8ccf80} 
+void write\+File (\begin{DoxyParamCaption}\item[{fs::\+\+FS \&}]{fs}{, }\item[{const char \texorpdfstring{$\ast$}{*}}]{path}{, }\item[{const char \texorpdfstring{$\ast$}{*}}]{message}{}\end{DoxyParamCaption})}
+
+\Hypertarget{utils_8h_a4a3d267d7b73b6f9604b0b55f74202e0}\index{utils.h@{utils.h}!writeFile2@{writeFile2}}
+\index{writeFile2@{writeFile2}!utils.h@{utils.h}}
+\doxysubsubsection{\texorpdfstring{writeFile2()}{writeFile2()}}
+{\footnotesize\ttfamily \label{utils_8h_a4a3d267d7b73b6f9604b0b55f74202e0} 
+void write\+File2 (\begin{DoxyParamCaption}\item[{fs::\+\+FS \&}]{fs}{, }\item[{const char \texorpdfstring{$\ast$}{*}}]{path}{, }\item[{const char \texorpdfstring{$\ast$}{*}}]{message}{}\end{DoxyParamCaption})}
+

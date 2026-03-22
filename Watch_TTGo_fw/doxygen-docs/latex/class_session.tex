@@ -1,0 +1,202 @@
+\doxysection{Session Class Reference}
+\hypertarget{class_session}{}\label{class_session}\index{Session@{Session}}
+
+
+Manages a hiking session.  
+
+
+
+
+{\ttfamily \+\#include $<$Session.\+h$>$}
+
+\doxysubsubsection*{Public Member Functions}
+\begin{DoxyCompactItemize}
+\item 
+\doxymbox{\hyperlink{class_session_ad92ef09b872c9227e38a6efdd4d8a837}{Session}} ()
+\begin{DoxyCompactList}\small\item\em Default constructor. \end{DoxyCompactList}\item 
+\doxymbox{\hyperlink{class_session_a80f381d548278a8a6e2da3c9ecb725a7}{Session}} (float l, float ln, const char \texorpdfstring{$\ast$}{*}ts)
+\begin{DoxyCompactList}\small\item\em Constructor with coordinates and timestamp. \end{DoxyCompactList}\item 
+\doxymbox{\hyperlink{class_session_a2e8acc4c1d2f65023e9b1a204ef441e5}{\texorpdfstring{$\sim$}{\string~}\+Session}} ()=default
+\item 
+void \doxymbox{\hyperlink{class_session_a0586e454b7412c3052425f7b15e86c0c}{start\+New\+Session}} (const char \texorpdfstring{$\ast$}{*}start\+\_\+ts)
+\begin{DoxyCompactList}\small\item\em Starts a new session. \end{DoxyCompactList}\item 
+void \doxymbox{\hyperlink{class_session_a1683e9cc652a82e4622be3b46137d5de}{update\+\_\+session}} (float l, float ln, const char \texorpdfstring{$\ast$}{*}ts)
+\begin{DoxyCompactList}\small\item\em Updates the session\textquotesingle{}s GPS coordinates and timestamp. \end{DoxyCompactList}\end{DoxyCompactItemize}
+\doxysubsubsection*{Static Public Member Functions}
+\begin{DoxyCompactItemize}
+\item 
+static void \doxymbox{\hyperlink{class_session_a524a7a4bc334b90b9f1a28ce4bd58933}{load\+Last\+Session\+Id}} ()
+\begin{DoxyCompactList}\small\item\em Loads the last session ID from flash. \end{DoxyCompactList}\end{DoxyCompactItemize}
+\doxysubsubsection*{Data Fields}
+\begin{DoxyCompactItemize}
+\item 
+uint32\+\_\+t \doxymbox{\hyperlink{class_session_a4340e39eddc52735529a5f09e60dbbfb}{id}}
+\item 
+char \doxymbox{\hyperlink{class_session_ab9fe0deeefa21e40881d53d436e2f644}{gpsfile}} \+[32]\+
+\item 
+char \doxymbox{\hyperlink{class_session_a489b4d2532cb8befd92f9813d2960a0c}{stepfile}} \+[32]\+
+\item 
+double \doxymbox{\hyperlink{class_session_a2fef6a32fe4fb64bccc535bb0f1ae6d5}{lat}}
+\item 
+double \doxymbox{\hyperlink{class_session_ac76e18d48d3e4d26064081cdc8195303}{lon}}
+\item 
+char \doxymbox{\hyperlink{class_session_a46e504f90c5258613c524f9a4a3ad03b}{timestamp}} \+[25]\+
+\item 
+char \doxymbox{\hyperlink{class_session_a47f177c0e69d45fba4cfdae759f22a33}{start\+\_\+time}} \+[25]\+
+\end{DoxyCompactItemize}
+\doxysubsubsection*{Static Public Attributes}
+\begin{DoxyCompactItemize}
+\item 
+static uint32\+\_\+t \doxymbox{\hyperlink{class_session_ac90a6de8376fd8701160e92bbc880b96}{current\+\_\+id}} = 0
+\end{DoxyCompactItemize}
+
+
+\doxysubsection{Detailed Description}
+Manages a hiking session. 
+
+\label{doc-constructors}
+\Hypertarget{class_session_doc-constructors}
+\doxysubsection{Constructor \& Destructor Documentation}
+\Hypertarget{class_session_ad92ef09b872c9227e38a6efdd4d8a837}\index{Session@{Session}!Session@{Session}}
+\index{Session@{Session}!Session@{Session}}
+\doxysubsubsection{\texorpdfstring{Session()}{Session()}\hspace{0.1cm}{\footnotesize\ttfamily [1/2]}}
+{\footnotesize\ttfamily \label{class_session_ad92ef09b872c9227e38a6efdd4d8a837} 
+Session::\+\+Session (\begin{DoxyParamCaption}{}{}\end{DoxyParamCaption})}
+
+
+
+Default constructor. 
+
+\Hypertarget{class_session_a80f381d548278a8a6e2da3c9ecb725a7}\index{Session@{Session}!Session@{Session}}
+\index{Session@{Session}!Session@{Session}}
+\doxysubsubsection{\texorpdfstring{Session()}{Session()}\hspace{0.1cm}{\footnotesize\ttfamily [2/2]}}
+{\footnotesize\ttfamily \label{class_session_a80f381d548278a8a6e2da3c9ecb725a7} 
+Session::\+\+Session (\begin{DoxyParamCaption}\item[{float}]{l}{, }\item[{float}]{ln}{, }\item[{const char \texorpdfstring{$\ast$}{*}}]{ts}{}\end{DoxyParamCaption})}
+
+
+
+Constructor with coordinates and timestamp. 
+
+
+\begin{DoxyParams}{Parameters}
+{\em l} & Latitude. \\
+\hline
+{\em ln} & Longitude. \\
+\hline
+{\em ts} & Timestamp. \\
+\hline
+\end{DoxyParams}
+\Hypertarget{class_session_a2e8acc4c1d2f65023e9b1a204ef441e5}\index{Session@{Session}!````~Session@{\texorpdfstring{$\sim$}{\string~}Session}}
+\index{````~Session@{\texorpdfstring{$\sim$}{\string~}Session}!Session@{Session}}
+\doxysubsubsection{\texorpdfstring{\texorpdfstring{$\sim$}{\string~}Session()}{\string~Session()}}
+{\footnotesize\ttfamily \label{class_session_a2e8acc4c1d2f65023e9b1a204ef441e5} 
+Session::\+\texorpdfstring{$\sim$}{\string~}\+Session (\begin{DoxyParamCaption}{}{}\end{DoxyParamCaption})\hspace{0.3cm}{\ttfamily [default]}}
+
+
+
+\label{doc-func-members}
+\Hypertarget{class_session_doc-func-members}
+\doxysubsection{Member Function Documentation}
+\Hypertarget{class_session_a524a7a4bc334b90b9f1a28ce4bd58933}\index{Session@{Session}!loadLastSessionId@{loadLastSessionId}}
+\index{loadLastSessionId@{loadLastSessionId}!Session@{Session}}
+\doxysubsubsection{\texorpdfstring{loadLastSessionId()}{loadLastSessionId()}}
+{\footnotesize\ttfamily \label{class_session_a524a7a4bc334b90b9f1a28ce4bd58933} 
+void Session::\+load\+Last\+Session\+Id (\begin{DoxyParamCaption}{}{}\end{DoxyParamCaption})\hspace{0.3cm}{\ttfamily [static]}}
+
+
+
+Loads the last session ID from flash. 
+
+\Hypertarget{class_session_a0586e454b7412c3052425f7b15e86c0c}\index{Session@{Session}!startNewSession@{startNewSession}}
+\index{startNewSession@{startNewSession}!Session@{Session}}
+\doxysubsubsection{\texorpdfstring{startNewSession()}{startNewSession()}}
+{\footnotesize\ttfamily \label{class_session_a0586e454b7412c3052425f7b15e86c0c} 
+void Session::\+start\+New\+Session (\begin{DoxyParamCaption}\item[{const char \texorpdfstring{$\ast$}{*}}]{start\+\_\+ts}{}\end{DoxyParamCaption})}
+
+
+
+Starts a new session. 
+
+
+\begin{DoxyParams}{Parameters}
+{\em start\+\_\+ts} & The start time of the session. \\
+\hline
+\end{DoxyParams}
+\Hypertarget{class_session_a1683e9cc652a82e4622be3b46137d5de}\index{Session@{Session}!update\_session@{update\_session}}
+\index{update\_session@{update\_session}!Session@{Session}}
+\doxysubsubsection{\texorpdfstring{update\_session()}{update\_session()}}
+{\footnotesize\ttfamily \label{class_session_a1683e9cc652a82e4622be3b46137d5de} 
+void Session::\+update\+\_\+session (\begin{DoxyParamCaption}\item[{float}]{l}{, }\item[{float}]{ln}{, }\item[{const char \texorpdfstring{$\ast$}{*}}]{ts}{}\end{DoxyParamCaption})}
+
+
+
+Updates the session\textquotesingle{}s GPS coordinates and timestamp. 
+
+
+\begin{DoxyParams}{Parameters}
+{\em l} & New latitude. \\
+\hline
+{\em ln} & New longitude. \\
+\hline
+{\em ts} & New timestamp. \\
+\hline
+\end{DoxyParams}
+
+
+\label{doc-variable-members}
+\Hypertarget{class_session_doc-variable-members}
+\doxysubsection{Field Documentation}
+\Hypertarget{class_session_ac90a6de8376fd8701160e92bbc880b96}\index{Session@{Session}!current\_id@{current\_id}}
+\index{current\_id@{current\_id}!Session@{Session}}
+\doxysubsubsection{\texorpdfstring{current\_id}{current\_id}}
+{\footnotesize\ttfamily \label{class_session_ac90a6de8376fd8701160e92bbc880b96} 
+uint32\+\_\+t Session::\+current\+\_\+id = 0\hspace{0.3cm}{\ttfamily [static]}}
+
+\Hypertarget{class_session_ab9fe0deeefa21e40881d53d436e2f644}\index{Session@{Session}!gpsfile@{gpsfile}}
+\index{gpsfile@{gpsfile}!Session@{Session}}
+\doxysubsubsection{\texorpdfstring{gpsfile}{gpsfile}}
+{\footnotesize\ttfamily \label{class_session_ab9fe0deeefa21e40881d53d436e2f644} 
+char Session::\+gpsfile\+[32]\+}
+
+\Hypertarget{class_session_a4340e39eddc52735529a5f09e60dbbfb}\index{Session@{Session}!id@{id}}
+\index{id@{id}!Session@{Session}}
+\doxysubsubsection{\texorpdfstring{id}{id}}
+{\footnotesize\ttfamily \label{class_session_a4340e39eddc52735529a5f09e60dbbfb} 
+uint32\+\_\+t Session::\+id}
+
+\Hypertarget{class_session_a2fef6a32fe4fb64bccc535bb0f1ae6d5}\index{Session@{Session}!lat@{lat}}
+\index{lat@{lat}!Session@{Session}}
+\doxysubsubsection{\texorpdfstring{lat}{lat}}
+{\footnotesize\ttfamily \label{class_session_a2fef6a32fe4fb64bccc535bb0f1ae6d5} 
+double Session::\+lat}
+
+\Hypertarget{class_session_ac76e18d48d3e4d26064081cdc8195303}\index{Session@{Session}!lon@{lon}}
+\index{lon@{lon}!Session@{Session}}
+\doxysubsubsection{\texorpdfstring{lon}{lon}}
+{\footnotesize\ttfamily \label{class_session_ac76e18d48d3e4d26064081cdc8195303} 
+double Session::\+lon}
+
+\Hypertarget{class_session_a47f177c0e69d45fba4cfdae759f22a33}\index{Session@{Session}!start\_time@{start\_time}}
+\index{start\_time@{start\_time}!Session@{Session}}
+\doxysubsubsection{\texorpdfstring{start\_time}{start\_time}}
+{\footnotesize\ttfamily \label{class_session_a47f177c0e69d45fba4cfdae759f22a33} 
+char Session::\+start\+\_\+time\+[25]\+}
+
+\Hypertarget{class_session_a489b4d2532cb8befd92f9813d2960a0c}\index{Session@{Session}!stepfile@{stepfile}}
+\index{stepfile@{stepfile}!Session@{Session}}
+\doxysubsubsection{\texorpdfstring{stepfile}{stepfile}}
+{\footnotesize\ttfamily \label{class_session_a489b4d2532cb8befd92f9813d2960a0c} 
+char Session::\+stepfile\+[32]\+}
+
+\Hypertarget{class_session_a46e504f90c5258613c524f9a4a3ad03b}\index{Session@{Session}!timestamp@{timestamp}}
+\index{timestamp@{timestamp}!Session@{Session}}
+\doxysubsubsection{\texorpdfstring{timestamp}{timestamp}}
+{\footnotesize\ttfamily \label{class_session_a46e504f90c5258613c524f9a4a3ad03b} 
+char Session::\+timestamp\+[25]\+}
+
+
+
+The documentation for this class was generated from the following files:\+\begin{DoxyCompactItemize}
+\item 
+src/\+\doxymbox{\hyperlink{_session_8h}{Session.\+h}}\item 
+src/\+\doxymbox{\hyperlink{_session_8cpp}{Session.\+cpp}}\end{DoxyCompactItemize}

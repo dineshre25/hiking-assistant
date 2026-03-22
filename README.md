@@ -1,37 +1,52 @@
-# esd-spring26_hiking-assistant
-Link drive: https://drive.google.com/drive/folders/1Mne5vWs6CDd8PMf2M55_dNxU_LB0XTjq?usp=drive_link
+# Hiking Assistant
+**Authors:** Dinesh Ranganadane, Giang Vu, Jere Suomalainen
 
-# Build Issue 
-Clone the project into a folder directly on the C: drive (e.g., C:\projects\) to avoid reaching the Windows path length limit during compilation.
+An RTOS-powered hiking companion for the **LilyGO T-Watch 2020 V2**. This firmware tracks steps, distance, and GPS coordinates, storing them locally as JSON sessions before syncing them via Bluetooth to a remote hub.
 
-# Usefull links
-LiLyGo TWatch Library - https://github.com/Xinyuan-LilyGO/TTGO_TWatch_Library
-BMA423 Sensor Step Counter Example Sketch is available in Examples of the TWatch library - "TTGO TWatch Library/BasicUnit/BMA423_StepCount"
-GPS Sensor data fetch is also available - "TTGO TWatch Library/BasicUnit/TWatcV2Special/GPSDisplay"
+---
 
-Example of ESP32 + RPi communication over BLE - https://helloraspberrypi.blogspot.com/2021/08/bi-direction-ble-communication-between.html
+## 🛠 Hardware Specifications
+Based on the T-Watch 2020 V2 architecture:
+* **Core:** ESP32-D0WDQ6 (Dual-core, 240MHz)
+* **Display:** 1.54" LCD ST7789 (240x240)
+* **GPS:** L76K GNSS Module (TX: 26, RX: 36)
+* **IMU:** BMA423 (Step counter & Accelerometer)
+* **PMU:** AXP202 (Power Management)
+* **Storage:** 16MB Flash (using LittleFS)
 
-Baseline calorie burn formula, description of the calculation:
-https://www.omnicalculator.com/sports/calories-burned 
+---
 
-## Add your files
+## 🚀 Getting Started
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+### 1. Build Requirements
+* **PlatformIO** (VS Code extension).
+* **Important:** Clone the project into a short path (e.g., `C:\projects\`) to avoid Windows path length limits (`MAX_PATH`) during compilation.
 
-```
-cd existing_repo
-git remote add origin https://version.aalto.fi/gitlab/vug1/esd-spring26_hiking-assistant.git
-git branch -M main
-git push -uf origin main
-```
+### 2. Installation
+1. Open the `Watch_TTGo_fw` folder in PlatformIO.
+2. Connect your T-Watch 2020 V2 via USB.
+3. Use the **Upload** button to flash the firmware.
 
+### 3. Usage Instructions
+* **Wake/Sleep:** Press the side button (PEK) or tap the screen to toggle the display.
+* **Start Hiking:** From the **IDLE** screen, tap the green "START HIKE" button.
+* **Pause/Stop:** Use the on-screen buttons during an active session to manage your hike.
+* **Syncing:** When in **IDLE** mode, if unsent files are detected, the watch enables Bluetooth (`HikeWatchC`). Send the character `'c'` from your hub to begin data transfer.
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+---
 
-## License
-For open source projects, say how it is licensed.
+## 📂 Project Structure
+The code is organized into a modular Hardware Abstraction Layer (HAL) and Task-based architecture:
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+* **`system.cpp/h`**: Manages AXP202 power rails, RTC synchronization, and IMU initialization.
+* **`tasks.cpp/h`**: Contains all FreeRTOS task implementations (GPS, Step, Storage, and UI).
+* **`Session.h`**: Handles unique session ID persistence and JSON file formatting.
+* **`bluetooth_sync.cpp/h`**: Manages Bluetooth Serial communication and file streaming logic.
+* **`display.cpp/h`**: Contains centered UI drawing functions using `MC_DATUM` alignment.
+
+---
+
+## 📖 Documentation & Links
+* **Doxygen:** To view the full technical documentation, run:
+  ```sh
+  start Watch_TTGo_fw/doxygen-docs/html/index.html

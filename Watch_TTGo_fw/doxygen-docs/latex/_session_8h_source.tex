@@ -1,0 +1,37 @@
+\doxysection{Session.\+h}
+\hypertarget{_session_8h_source}{}\label{_session_8h_source}\index{src/Session.h@{src/Session.h}}
+\doxymbox{\hyperlink{_session_8h}{Go to the documentation of this file.}}
+\begin{DoxyCode}{0}
+\DoxyCodeLine{00001\ \textcolor{preprocessor}{\#ifndef\ \_SESSION\_H\_}}
+\DoxyCodeLine{00002\ \textcolor{preprocessor}{\#define\ \_SESSION\_H\_}}
+\DoxyCodeLine{00003\ }
+\DoxyCodeLine{00004\ \textcolor{preprocessor}{\#include\ "{}\doxymbox{\hyperlink{config_8h}{config.h}}"{}}}
+\DoxyCodeLine{00005\ }
+\DoxyCodeLine{00010\ \textcolor{keyword}{class\ }\doxymbox{\hyperlink{class_session_ad92ef09b872c9227e38a6efdd4d8a837}{Session}}\ \{}
+\DoxyCodeLine{00011\ \textcolor{keyword}{public}:}
+\DoxyCodeLine{00012\ \ \ \ \ \textcolor{keyword}{static}\ uint32\_t\ \doxymbox{\hyperlink{class_session_ac90a6de8376fd8701160e92bbc880b96}{current\_id}};}
+\DoxyCodeLine{00013\ \ \ \ \ }
+\DoxyCodeLine{00014\ \ \ \ \ uint32\_t\ \doxymbox{\hyperlink{class_session_a4340e39eddc52735529a5f09e60dbbfb}{id}};}
+\DoxyCodeLine{00015\ \ \ \ \ \textcolor{keywordtype}{char}\ \doxymbox{\hyperlink{class_session_ab9fe0deeefa21e40881d53d436e2f644}{gpsfile}}[32];\ \ \ }
+\DoxyCodeLine{00016\ \ \ \ \ \textcolor{keywordtype}{char}\ \doxymbox{\hyperlink{class_session_a489b4d2532cb8befd92f9813d2960a0c}{stepfile}}[32];\ }
+\DoxyCodeLine{00017\ \ \ \ \ \textcolor{keywordtype}{double}\ \doxymbox{\hyperlink{class_session_a2fef6a32fe4fb64bccc535bb0f1ae6d5}{lat}};}
+\DoxyCodeLine{00018\ \ \ \ \ \textcolor{keywordtype}{double}\ \doxymbox{\hyperlink{class_session_ac76e18d48d3e4d26064081cdc8195303}{lon}};}
+\DoxyCodeLine{00019\ \ \ \ \ \textcolor{keywordtype}{char}\ \doxymbox{\hyperlink{class_session_a46e504f90c5258613c524f9a4a3ad03b}{timestamp}}[25];}
+\DoxyCodeLine{00020\ \ \ \ \ \textcolor{keywordtype}{char}\ \doxymbox{\hyperlink{class_session_a47f177c0e69d45fba4cfdae759f22a33}{start\_time}}[25];\ }
+\DoxyCodeLine{00021\ \ \ \ \ }
+\DoxyCodeLine{00025\ \ \ \ \ \doxymbox{\hyperlink{class_session_ad92ef09b872c9227e38a6efdd4d8a837}{Session}}();}
+\DoxyCodeLine{00026\ }
+\DoxyCodeLine{00033\ \ \ \ \ \doxymbox{\hyperlink{class_session_ad92ef09b872c9227e38a6efdd4d8a837}{Session}}(\textcolor{keywordtype}{float}\ l,\ \textcolor{keywordtype}{float}\ ln,\ \textcolor{keyword}{const}\ \textcolor{keywordtype}{char}*\ ts);}
+\DoxyCodeLine{00034\ }
+\DoxyCodeLine{00035\ \ \ \ \ \doxymbox{\hyperlink{class_session_a2e8acc4c1d2f65023e9b1a204ef441e5}{\string~Session}}()\ =\ \textcolor{keywordflow}{default};}
+\DoxyCodeLine{00036\ }
+\DoxyCodeLine{00041\ \ \ \ \ \textcolor{keywordtype}{void}\ \doxymbox{\hyperlink{class_session_a0586e454b7412c3052425f7b15e86c0c}{startNewSession}}(\textcolor{keyword}{const}\ \textcolor{keywordtype}{char}*\ start\_ts);}
+\DoxyCodeLine{00042\ }
+\DoxyCodeLine{00049\ \ \ \ \ \textcolor{keywordtype}{void}\ \doxymbox{\hyperlink{class_session_a1683e9cc652a82e4622be3b46137d5de}{update\_session}}(\textcolor{keywordtype}{float}\ l,\ \textcolor{keywordtype}{float}\ ln,\ \textcolor{keyword}{const}\ \textcolor{keywordtype}{char}*\ ts);}
+\DoxyCodeLine{00050\ }
+\DoxyCodeLine{00054\ \ \ \ \ \textcolor{keyword}{static}\ \textcolor{keywordtype}{void}\ \doxymbox{\hyperlink{class_session_a524a7a4bc334b90b9f1a28ce4bd58933}{loadLastSessionId}}();\ \ \ \ }
+\DoxyCodeLine{00055\ \};}
+\DoxyCodeLine{00056\ }
+\DoxyCodeLine{00057\ \textcolor{preprocessor}{\#endif\ }\textcolor{comment}{//\_SESSION\_H\_}}
+
+\end{DoxyCode}

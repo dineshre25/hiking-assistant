@@ -1,0 +1,42 @@
+\doxysection{utils.\+h}
+\hypertarget{utils_8h_source}{}\label{utils_8h_source}\index{src/utils.h@{src/utils.h}}
+\doxymbox{\hyperlink{utils_8h}{Go to the documentation of this file.}}
+\begin{DoxyCode}{0}
+\DoxyCodeLine{00001\ \textcolor{preprocessor}{\#ifndef\ \_UTILS\_H\_}}
+\DoxyCodeLine{00002\ \textcolor{preprocessor}{\#define\ \_UTILS\_H\_}}
+\DoxyCodeLine{00003\ }
+\DoxyCodeLine{00004\ \textcolor{preprocessor}{\#include\ "{}FS.h"{}}}
+\DoxyCodeLine{00005\ \textcolor{preprocessor}{\#include\ <LITTLEFS.h>}}
+\DoxyCodeLine{00006\ }
+\DoxyCodeLine{00007\ \textcolor{preprocessor}{\#define\ FORMAT\_LITTLEFS\_IF\_FAILED\ true}}
+\DoxyCodeLine{00008\ }
+\DoxyCodeLine{00009\ \textcolor{keywordtype}{void}\ \doxymbox{\hyperlink{utils_8h_a8841578fe91cace6206676f0e751cab5}{listDir}}(fs::FS\ \&fs,\ \textcolor{keyword}{const}\ \textcolor{keywordtype}{char}\ *\ dirname,\ uint8\_t\ levels);}
+\DoxyCodeLine{00010\ \textcolor{keywordtype}{void}\ \doxymbox{\hyperlink{utils_8h_ad77305a327c7e9593872e3a1cc5a3eae}{createDir}}(fs::FS\ \&fs,\ \textcolor{keyword}{const}\ \textcolor{keywordtype}{char}\ *\ path);}
+\DoxyCodeLine{00011\ \textcolor{keywordtype}{void}\ \doxymbox{\hyperlink{utils_8h_a4bb1688c9435a8de57b1742b9b51c4c0}{removeDir}}(fs::FS\ \&fs,\ \textcolor{keyword}{const}\ \textcolor{keywordtype}{char}\ *\ path);}
+\DoxyCodeLine{00012\ \textcolor{keywordtype}{void}\ \doxymbox{\hyperlink{utils_8h_a39694d8c816730fe5b678b70afa424ed}{readFile}}(fs::FS\ \&fs,\ \textcolor{keyword}{const}\ \textcolor{keywordtype}{char}\ *\ path);}
+\DoxyCodeLine{00013\ \textcolor{keywordtype}{void}\ \doxymbox{\hyperlink{utils_8h_adfdfe491c3b951586aeba25a0b8ccf80}{writeFile}}(fs::FS\ \&fs,\ \textcolor{keyword}{const}\ \textcolor{keywordtype}{char}\ *\ path,\ \textcolor{keyword}{const}\ \textcolor{keywordtype}{char}\ *\ message);}
+\DoxyCodeLine{00014\ \textcolor{keywordtype}{void}\ \doxymbox{\hyperlink{utils_8h_a22c708660ca240d82a93c9ab590d4410}{appendFile}}(fs::FS\ \&fs,\ \textcolor{keyword}{const}\ \textcolor{keywordtype}{char}\ *\ path,\ \textcolor{keyword}{const}\ \textcolor{keywordtype}{char}\ *\ message);}
+\DoxyCodeLine{00015\ \textcolor{keywordtype}{void}\ \doxymbox{\hyperlink{utils_8h_a79399a113c185d123e34bbeadda754a9}{renameFile}}(fs::FS\ \&fs,\ \textcolor{keyword}{const}\ \textcolor{keywordtype}{char}\ *\ path1,\ \textcolor{keyword}{const}\ \textcolor{keywordtype}{char}\ *\ path2);}
+\DoxyCodeLine{00016\ \textcolor{keywordtype}{void}\ \doxymbox{\hyperlink{utils_8h_a539a0ab36133d19baf630c5f09367c1d}{deleteFile}}(fs::FS\ \&fs,\ \textcolor{keyword}{const}\ \textcolor{keywordtype}{char}\ *\ path);}
+\DoxyCodeLine{00017\ }
+\DoxyCodeLine{00018\ \textcolor{comment}{//\ SPIFFS-\/like\ write\ and\ delete\ file,\ better\ use\ \#define\ CONFIG\_LITTLEFS\_SPIFFS\_COMPAT\ 1}}
+\DoxyCodeLine{00019\ \textcolor{keywordtype}{void}\ \doxymbox{\hyperlink{utils_8h_a4a3d267d7b73b6f9604b0b55f74202e0}{writeFile2}}(fs::FS\ \&fs,\ \textcolor{keyword}{const}\ \textcolor{keywordtype}{char}\ *\ path,\ \textcolor{keyword}{const}\ \textcolor{keywordtype}{char}\ *\ message);}
+\DoxyCodeLine{00020\ \textcolor{keywordtype}{void}\ \doxymbox{\hyperlink{utils_8h_ae2df29c81a73d220efa076682335c95b}{deleteFile2}}(fs::FS\ \&fs,\ \textcolor{keyword}{const}\ \textcolor{keywordtype}{char}\ *\ path);}
+\DoxyCodeLine{00021\ \textcolor{keywordtype}{void}\ \doxymbox{\hyperlink{utils_8h_a1acef0caff02583811c28f94f7c3ca47}{testFileIO}}(fs::FS\ \&fs,\ \textcolor{keyword}{const}\ \textcolor{keywordtype}{char}\ *\ path);}
+\DoxyCodeLine{00022\ }
+\DoxyCodeLine{00023\ \textcolor{comment}{//\ Check\ if\ there\ are\ any\ files\ stored\ in\ the\ filesystem\ root}}
+\DoxyCodeLine{00024\ \textcolor{keyword}{inline}\ \textcolor{keywordtype}{bool}\ \doxymbox{\hyperlink{utils_8h_a416b744623fdd5e8a05c4b9b51b08f2b}{hasFiles}}(fs::FS\ \&fs)\ \{}
+\DoxyCodeLine{00025\ \ \ \ \ File\ root\ =\ fs.open(\textcolor{stringliteral}{"{}/"{}});}
+\DoxyCodeLine{00026\ \ \ \ \ \textcolor{keywordflow}{if}\ (!root\ ||\ !root.isDirectory())\ \{}
+\DoxyCodeLine{00027\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{return}\ \textcolor{keyword}{false};}
+\DoxyCodeLine{00028\ \ \ \ \ \}}
+\DoxyCodeLine{00029\ \ \ \ \ File\ file\ =\ root.openNextFile();}
+\DoxyCodeLine{00030\ \ \ \ \ \textcolor{keywordtype}{bool}\ found\ =\ (file\ !=\ 0);}
+\DoxyCodeLine{00031\ \ \ \ \ \textcolor{keywordflow}{if}\ (file)\ file.close();}
+\DoxyCodeLine{00032\ \ \ \ \ root.close();}
+\DoxyCodeLine{00033\ \ \ \ \ \textcolor{keywordflow}{return}\ found;}
+\DoxyCodeLine{00034\ \}}
+\DoxyCodeLine{00035\ }
+\DoxyCodeLine{00036\ \textcolor{preprocessor}{\#endif\ }\textcolor{comment}{//\_UTILS\_H\_}}
+
+\end{DoxyCode}

@@ -15,43 +15,44 @@
 #include "utils.h"
 #include "Session.h"
 
-// Bluetooth Serial object
-BluetoothSerial SerialBT;
-extern uint8_t btState;
+// FSM state
+enum SystemState { IDLE, START_HIK, PAUSED_HIK, STOP_HIK };
 
-// Watch objects
-TTGOClass *watch;
-TFT_eSPI *tft;
-BMA *sensor;
-SemaphoreHandle_t xGuiSemaphore;
-
-//GPS
-TinyGPSPlus *gps = nullptr;
-HardwareSerial *GNSS = NULL;
-extern uint8_t gpsReady;
-
-//FSM state
-enum SystemState { IDLE, START_HIK, PAUSED_HIK ,STOP_HIK}; // to complete
-
-// Tasks
-TaskHandle_t xGPSTaskHandle = NULL;
-TaskHandle_t xStepTaskHandle = NULL;
-TaskHandle_t xStorageTaskHandle = NULL;
-TaskHandle_t xDisplayHikeStatusTaskHandle = NULL;
-TaskHandle_t xGNSSTaskHandle= NULL;
-TaskHandle_t xBTTaskHandle = NULL;
-
-
-// Bluetooth sync task handle (used by bluetooth.h)
-extern BluetoothSerial SerialBT;
-
-//semaphore
-SemaphoreHandle_t xTFTMutex = NULL;
-
-// Display
+// --- EXTERN GLOBAL VARIABLES (Instantiated in main.cpp) ---
+extern TTGOClass *watch;
+extern TFT_eSPI *tft;
+extern BMA *sensor;
 extern TFT_eSprite *statusBar;
+extern BluetoothSerial SerialBT;
+extern TinyGPSPlus *gps;
+extern HardwareSerial *GNSS;
 
+extern volatile SystemState state;
+extern SystemState lastState;
+extern uint8_t btState;
+extern uint8_t gpsReady;
+extern volatile uint32_t gpsSats;
+extern volatile uint32_t step;
+extern volatile float dist;
 
+extern uint32_t lastActivityTime;
+extern const uint32_t screenTimeout;
+extern bool displayIsOn;
+extern uint32_t totalActiveMillis;
+extern uint32_t lastResumeTime;
+extern volatile bool irqButton;
+extern volatile bool step_irq;
+
+// FreeRTOS Handles
+extern SemaphoreHandle_t xTFTMutex;
+extern QueueHandle_t xGPSQueue;
+
+extern TaskHandle_t xGPSTaskHandle;
+extern TaskHandle_t xStepTaskHandle;
+extern TaskHandle_t xStorageTaskHandle;
+extern TaskHandle_t xDisplayHikeStatusTaskHandle;
+extern TaskHandle_t xGNSSTaskHandle;
+extern TaskHandle_t xBTTaskHandle;
 
 
 #endif //_CONFIG_H_

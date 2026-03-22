@@ -1,0 +1,280 @@
+\doxysection{src/\+main.cpp File Reference}
+\hypertarget{main_8cpp}{}\label{main_8cpp}\index{src/main.cpp@{src/main.cpp}}
+{\ttfamily \+\#include "{}config.\+h"{}}\newline
+{\ttfamily \+\#include "{}system.\+h"{}}\newline
+{\ttfamily \+\#include "{}display.\+h"{}}\newline
+{\ttfamily \+\#include "{}tasks.\+h"{}}\newline
+{\ttfamily \+\#include "{}bluetooth\+\_\+sync.\+h"{}}\newline
+{\ttfamily \+\#include "{}utils.\+h"{}}\newline
+\doxysubsubsection*{Functions}
+\begin{DoxyCompactItemize}
+\item 
+void \doxymbox{\hyperlink{main_8cpp_a4fc01d736fe50cf5b977f755b675f11d}{setup}} ()
+\item 
+void \doxymbox{\hyperlink{main_8cpp_afe461d27b9c48d5921c00d521181f12f}{loop}} ()
+\end{DoxyCompactItemize}
+\doxysubsubsection*{Variables}
+\begin{DoxyCompactItemize}
+\item 
+TTGOClass \texorpdfstring{$\ast$}{*} \doxymbox{\hyperlink{main_8cpp_ad33fa271f37e81639a7a32273d0e40db}{watch}} = nullptr
+\item 
+TFT\+\_\+e\+SPI \texorpdfstring{$\ast$}{*} \doxymbox{\hyperlink{main_8cpp_ad4b71e124dca192cc08cf144e2a824de}{tft}} = nullptr
+\item 
+BMA \texorpdfstring{$\ast$}{*} \doxymbox{\hyperlink{main_8cpp_a6172da94717c11665f281c297ac63942}{sensor}} = nullptr
+\item 
+TFT\+\_\+e\+Sprite \texorpdfstring{$\ast$}{*} \doxymbox{\hyperlink{main_8cpp_ae82b02ff4bdd264246576277ffe30bbf}{status\+Bar}} = nullptr
+\item 
+Bluetooth\+Serial \doxymbox{\hyperlink{main_8cpp_a1ea47e148eab76ef3fc8dc36ba58a9b1}{Serial\+BT}}
+\item 
+Tiny\+GPSPlus \texorpdfstring{$\ast$}{*} \doxymbox{\hyperlink{main_8cpp_a765f8a4a51d4fa63f1bc97b1a8d972f2}{gps}} = nullptr
+\item 
+Hardware\+Serial \texorpdfstring{$\ast$}{*} \doxymbox{\hyperlink{main_8cpp_a4aff2a8616b3994b539a4d409f06dc6f}{GNSS}} = nullptr
+\item 
+volatile \doxymbox{\hyperlink{config_8h_aa51313be2faacb739a18fdeecefbac75}{System\+State}} \doxymbox{\hyperlink{main_8cpp_a7112fb5de96886540bcd5e64351f0e09}{state}} = \doxymbox{\hyperlink{config_8h_aa51313be2faacb739a18fdeecefbac75afd6a0e4343048b10646dd2976cc5ad18}{IDLE}}
+\item 
+\doxymbox{\hyperlink{config_8h_aa51313be2faacb739a18fdeecefbac75}{System\+State}} \doxymbox{\hyperlink{main_8cpp_af524ffed3dce221748e3d349370e7e22}{last\+State}} = (\doxymbox{\hyperlink{config_8h_aa51313be2faacb739a18fdeecefbac75}{System\+State}})-\/1
+\item 
+uint8\+\_\+t \doxymbox{\hyperlink{main_8cpp_a266eef8177edcf1b92532e7e77fa477f}{bt\+State}} = 0
+\item 
+uint8\+\_\+t \doxymbox{\hyperlink{main_8cpp_a0345f0555c600f5d0df3dfec44d696d7}{gps\+Ready}} = 0
+\item 
+volatile uint32\+\_\+t \doxymbox{\hyperlink{main_8cpp_ac4a6167e09cdee2008ec12657afc93f2}{gps\+Sats}} = 0
+\item 
+volatile uint32\+\_\+t \doxymbox{\hyperlink{main_8cpp_aaade8d7cab2c2802704f06741ad37ade}{step}} = 0
+\item 
+volatile float \doxymbox{\hyperlink{main_8cpp_a8bc5a38493deefd1cb00eb5f0a689875}{dist}} = 0.\+0
+\item 
+volatile bool \doxymbox{\hyperlink{main_8cpp_adec502ff31cd233321385b7dfdc5eb28}{step\+\_\+irq}} = false
+\item 
+uint32\+\_\+t \doxymbox{\hyperlink{main_8cpp_a1f9bc344f0447babf339ab9dd24b2e19}{last\+Activity\+Time}} = 0
+\item 
+const uint32\+\_\+t \doxymbox{\hyperlink{main_8cpp_a05265f771a890669495e0216e08edda2}{screen\+Timeout}} = 30000
+\item 
+bool \doxymbox{\hyperlink{main_8cpp_a2ce6c012185286bbe21651c521d04fc6}{display\+Is\+On}} = true
+\item 
+uint32\+\_\+t \doxymbox{\hyperlink{main_8cpp_aff45e79ae152ae31973951a4ea5a900d}{total\+Active\+Millis}} = 0
+\item 
+uint32\+\_\+t \doxymbox{\hyperlink{main_8cpp_ac553e94f04fdba7488bfa8d6240ff6e0}{last\+Resume\+Time}} = 0
+\item 
+volatile bool \doxymbox{\hyperlink{main_8cpp_a1eff21d0d48068fefc875b843986e636}{irq\+Button}} = false
+\item 
+\doxymbox{\hyperlink{class_session}{Session}} \doxymbox{\hyperlink{main_8cpp_aeb1d6c3a6f6569ecce7ff3053d786df8}{current\+\_\+session}}
+\item 
+Semaphore\+Handle\+\_\+t \doxymbox{\hyperlink{main_8cpp_aae8e1f821511d56eeade72a6069ec5d4}{x\+TFTMutex}} = NULL
+\item 
+Queue\+Handle\+\_\+t \doxymbox{\hyperlink{main_8cpp_a1b9d5005e266a5f95eb420f92aeebc8c}{x\+GPSQueue}} = NULL
+\item 
+Task\+Handle\+\_\+t \doxymbox{\hyperlink{main_8cpp_aab018e6d59064e014acb556c91cfff78}{x\+GPSTask\+Handle}} = NULL
+\item 
+Task\+Handle\+\_\+t \doxymbox{\hyperlink{main_8cpp_af360ac9a2fa36d1c2160ad5582d7e6e7}{x\+Step\+Task\+Handle}} = NULL
+\item 
+Task\+Handle\+\_\+t \doxymbox{\hyperlink{main_8cpp_aec64716069a12d2aca259332c463ff4e}{x\+Storage\+Task\+Handle}} = NULL
+\item 
+Task\+Handle\+\_\+t \doxymbox{\hyperlink{main_8cpp_a49671fb32195a3158aa0f866cd6e5a2f}{x\+Display\+Hike\+Status\+Task\+Handle}} = NULL
+\item 
+Task\+Handle\+\_\+t \doxymbox{\hyperlink{main_8cpp_a5196e46875551b20115a92abaa99b86a}{x\+GNSSTask\+Handle}} = NULL
+\item 
+Task\+Handle\+\_\+t \doxymbox{\hyperlink{main_8cpp_aad926bec577eaa520c0567ee749b915c}{x\+BTTask\+Handle}} = NULL
+\end{DoxyCompactItemize}
+
+
+\label{doc-func-members}
+\Hypertarget{main_8cpp_doc-func-members}
+\doxysubsection{Function Documentation}
+\Hypertarget{main_8cpp_afe461d27b9c48d5921c00d521181f12f}\index{main.cpp@{main.cpp}!loop@{loop}}
+\index{loop@{loop}!main.cpp@{main.cpp}}
+\doxysubsubsection{\texorpdfstring{loop()}{loop()}}
+{\footnotesize\ttfamily \label{main_8cpp_afe461d27b9c48d5921c00d521181f12f} 
+void loop (\begin{DoxyParamCaption}{}{}\end{DoxyParamCaption})}
+
+\Hypertarget{main_8cpp_a4fc01d736fe50cf5b977f755b675f11d}\index{main.cpp@{main.cpp}!setup@{setup}}
+\index{setup@{setup}!main.cpp@{main.cpp}}
+\doxysubsubsection{\texorpdfstring{setup()}{setup()}}
+{\footnotesize\ttfamily \label{main_8cpp_a4fc01d736fe50cf5b977f755b675f11d} 
+void setup (\begin{DoxyParamCaption}{}{}\end{DoxyParamCaption})}
+
+
+
+\label{doc-var-members}
+\Hypertarget{main_8cpp_doc-var-members}
+\doxysubsection{Variable Documentation}
+\Hypertarget{main_8cpp_a266eef8177edcf1b92532e7e77fa477f}\index{main.cpp@{main.cpp}!btState@{btState}}
+\index{btState@{btState}!main.cpp@{main.cpp}}
+\doxysubsubsection{\texorpdfstring{btState}{btState}}
+{\footnotesize\ttfamily \label{main_8cpp_a266eef8177edcf1b92532e7e77fa477f} 
+uint8\+\_\+t bt\+State = 0}
+
+\Hypertarget{main_8cpp_aeb1d6c3a6f6569ecce7ff3053d786df8}\index{main.cpp@{main.cpp}!current\_session@{current\_session}}
+\index{current\_session@{current\_session}!main.cpp@{main.cpp}}
+\doxysubsubsection{\texorpdfstring{current\_session}{current\_session}}
+{\footnotesize\ttfamily \label{main_8cpp_aeb1d6c3a6f6569ecce7ff3053d786df8} 
+\doxymbox{\hyperlink{class_session}{Session}} current\+\_\+session}
+
+\Hypertarget{main_8cpp_a2ce6c012185286bbe21651c521d04fc6}\index{main.cpp@{main.cpp}!displayIsOn@{displayIsOn}}
+\index{displayIsOn@{displayIsOn}!main.cpp@{main.cpp}}
+\doxysubsubsection{\texorpdfstring{displayIsOn}{displayIsOn}}
+{\footnotesize\ttfamily \label{main_8cpp_a2ce6c012185286bbe21651c521d04fc6} 
+bool display\+Is\+On = true}
+
+\Hypertarget{main_8cpp_a8bc5a38493deefd1cb00eb5f0a689875}\index{main.cpp@{main.cpp}!dist@{dist}}
+\index{dist@{dist}!main.cpp@{main.cpp}}
+\doxysubsubsection{\texorpdfstring{dist}{dist}}
+{\footnotesize\ttfamily \label{main_8cpp_a8bc5a38493deefd1cb00eb5f0a689875} 
+volatile float dist = 0.\+0}
+
+\Hypertarget{main_8cpp_a4aff2a8616b3994b539a4d409f06dc6f}\index{main.cpp@{main.cpp}!GNSS@{GNSS}}
+\index{GNSS@{GNSS}!main.cpp@{main.cpp}}
+\doxysubsubsection{\texorpdfstring{GNSS}{GNSS}}
+{\footnotesize\ttfamily \label{main_8cpp_a4aff2a8616b3994b539a4d409f06dc6f} 
+Hardware\+Serial\texorpdfstring{$\ast$}{*} GNSS = nullptr}
+
+\Hypertarget{main_8cpp_a765f8a4a51d4fa63f1bc97b1a8d972f2}\index{main.cpp@{main.cpp}!gps@{gps}}
+\index{gps@{gps}!main.cpp@{main.cpp}}
+\doxysubsubsection{\texorpdfstring{gps}{gps}}
+{\footnotesize\ttfamily \label{main_8cpp_a765f8a4a51d4fa63f1bc97b1a8d972f2} 
+Tiny\+GPSPlus\texorpdfstring{$\ast$}{*} gps = nullptr}
+
+\Hypertarget{main_8cpp_a0345f0555c600f5d0df3dfec44d696d7}\index{main.cpp@{main.cpp}!gpsReady@{gpsReady}}
+\index{gpsReady@{gpsReady}!main.cpp@{main.cpp}}
+\doxysubsubsection{\texorpdfstring{gpsReady}{gpsReady}}
+{\footnotesize\ttfamily \label{main_8cpp_a0345f0555c600f5d0df3dfec44d696d7} 
+uint8\+\_\+t gps\+Ready = 0}
+
+\Hypertarget{main_8cpp_ac4a6167e09cdee2008ec12657afc93f2}\index{main.cpp@{main.cpp}!gpsSats@{gpsSats}}
+\index{gpsSats@{gpsSats}!main.cpp@{main.cpp}}
+\doxysubsubsection{\texorpdfstring{gpsSats}{gpsSats}}
+{\footnotesize\ttfamily \label{main_8cpp_ac4a6167e09cdee2008ec12657afc93f2} 
+volatile uint32\+\_\+t gps\+Sats = 0}
+
+\Hypertarget{main_8cpp_a1eff21d0d48068fefc875b843986e636}\index{main.cpp@{main.cpp}!irqButton@{irqButton}}
+\index{irqButton@{irqButton}!main.cpp@{main.cpp}}
+\doxysubsubsection{\texorpdfstring{irqButton}{irqButton}}
+{\footnotesize\ttfamily \label{main_8cpp_a1eff21d0d48068fefc875b843986e636} 
+volatile bool irq\+Button = false}
+
+\Hypertarget{main_8cpp_a1f9bc344f0447babf339ab9dd24b2e19}\index{main.cpp@{main.cpp}!lastActivityTime@{lastActivityTime}}
+\index{lastActivityTime@{lastActivityTime}!main.cpp@{main.cpp}}
+\doxysubsubsection{\texorpdfstring{lastActivityTime}{lastActivityTime}}
+{\footnotesize\ttfamily \label{main_8cpp_a1f9bc344f0447babf339ab9dd24b2e19} 
+uint32\+\_\+t last\+Activity\+Time = 0}
+
+\Hypertarget{main_8cpp_ac553e94f04fdba7488bfa8d6240ff6e0}\index{main.cpp@{main.cpp}!lastResumeTime@{lastResumeTime}}
+\index{lastResumeTime@{lastResumeTime}!main.cpp@{main.cpp}}
+\doxysubsubsection{\texorpdfstring{lastResumeTime}{lastResumeTime}}
+{\footnotesize\ttfamily \label{main_8cpp_ac553e94f04fdba7488bfa8d6240ff6e0} 
+uint32\+\_\+t last\+Resume\+Time = 0}
+
+\Hypertarget{main_8cpp_af524ffed3dce221748e3d349370e7e22}\index{main.cpp@{main.cpp}!lastState@{lastState}}
+\index{lastState@{lastState}!main.cpp@{main.cpp}}
+\doxysubsubsection{\texorpdfstring{lastState}{lastState}}
+{\footnotesize\ttfamily \label{main_8cpp_af524ffed3dce221748e3d349370e7e22} 
+\doxymbox{\hyperlink{config_8h_aa51313be2faacb739a18fdeecefbac75}{System\+State}} last\+State = (\doxymbox{\hyperlink{config_8h_aa51313be2faacb739a18fdeecefbac75}{System\+State}})-\/1}
+
+\Hypertarget{main_8cpp_a05265f771a890669495e0216e08edda2}\index{main.cpp@{main.cpp}!screenTimeout@{screenTimeout}}
+\index{screenTimeout@{screenTimeout}!main.cpp@{main.cpp}}
+\doxysubsubsection{\texorpdfstring{screenTimeout}{screenTimeout}}
+{\footnotesize\ttfamily \label{main_8cpp_a05265f771a890669495e0216e08edda2} 
+const uint32\+\_\+t screen\+Timeout = 30000}
+
+\Hypertarget{main_8cpp_a6172da94717c11665f281c297ac63942}\index{main.cpp@{main.cpp}!sensor@{sensor}}
+\index{sensor@{sensor}!main.cpp@{main.cpp}}
+\doxysubsubsection{\texorpdfstring{sensor}{sensor}}
+{\footnotesize\ttfamily \label{main_8cpp_a6172da94717c11665f281c297ac63942} 
+BMA\texorpdfstring{$\ast$}{*} sensor = nullptr}
+
+\Hypertarget{main_8cpp_a1ea47e148eab76ef3fc8dc36ba58a9b1}\index{main.cpp@{main.cpp}!SerialBT@{SerialBT}}
+\index{SerialBT@{SerialBT}!main.cpp@{main.cpp}}
+\doxysubsubsection{\texorpdfstring{SerialBT}{SerialBT}}
+{\footnotesize\ttfamily \label{main_8cpp_a1ea47e148eab76ef3fc8dc36ba58a9b1} 
+Bluetooth\+Serial Serial\+BT}
+
+\Hypertarget{main_8cpp_a7112fb5de96886540bcd5e64351f0e09}\index{main.cpp@{main.cpp}!state@{state}}
+\index{state@{state}!main.cpp@{main.cpp}}
+\doxysubsubsection{\texorpdfstring{state}{state}}
+{\footnotesize\ttfamily \label{main_8cpp_a7112fb5de96886540bcd5e64351f0e09} 
+volatile \doxymbox{\hyperlink{config_8h_aa51313be2faacb739a18fdeecefbac75}{System\+State}} state = \doxymbox{\hyperlink{config_8h_aa51313be2faacb739a18fdeecefbac75afd6a0e4343048b10646dd2976cc5ad18}{IDLE}}}
+
+\Hypertarget{main_8cpp_ae82b02ff4bdd264246576277ffe30bbf}\index{main.cpp@{main.cpp}!statusBar@{statusBar}}
+\index{statusBar@{statusBar}!main.cpp@{main.cpp}}
+\doxysubsubsection{\texorpdfstring{statusBar}{statusBar}}
+{\footnotesize\ttfamily \label{main_8cpp_ae82b02ff4bdd264246576277ffe30bbf} 
+TFT\+\_\+e\+Sprite\texorpdfstring{$\ast$}{*} status\+Bar = nullptr}
+
+\Hypertarget{main_8cpp_aaade8d7cab2c2802704f06741ad37ade}\index{main.cpp@{main.cpp}!step@{step}}
+\index{step@{step}!main.cpp@{main.cpp}}
+\doxysubsubsection{\texorpdfstring{step}{step}}
+{\footnotesize\ttfamily \label{main_8cpp_aaade8d7cab2c2802704f06741ad37ade} 
+volatile uint32\+\_\+t step = 0}
+
+\Hypertarget{main_8cpp_adec502ff31cd233321385b7dfdc5eb28}\index{main.cpp@{main.cpp}!step\_irq@{step\_irq}}
+\index{step\_irq@{step\_irq}!main.cpp@{main.cpp}}
+\doxysubsubsection{\texorpdfstring{step\_irq}{step\_irq}}
+{\footnotesize\ttfamily \label{main_8cpp_adec502ff31cd233321385b7dfdc5eb28} 
+volatile bool step\+\_\+irq = false}
+
+\Hypertarget{main_8cpp_ad4b71e124dca192cc08cf144e2a824de}\index{main.cpp@{main.cpp}!tft@{tft}}
+\index{tft@{tft}!main.cpp@{main.cpp}}
+\doxysubsubsection{\texorpdfstring{tft}{tft}}
+{\footnotesize\ttfamily \label{main_8cpp_ad4b71e124dca192cc08cf144e2a824de} 
+TFT\+\_\+e\+SPI\texorpdfstring{$\ast$}{*} tft = nullptr}
+
+\Hypertarget{main_8cpp_aff45e79ae152ae31973951a4ea5a900d}\index{main.cpp@{main.cpp}!totalActiveMillis@{totalActiveMillis}}
+\index{totalActiveMillis@{totalActiveMillis}!main.cpp@{main.cpp}}
+\doxysubsubsection{\texorpdfstring{totalActiveMillis}{totalActiveMillis}}
+{\footnotesize\ttfamily \label{main_8cpp_aff45e79ae152ae31973951a4ea5a900d} 
+uint32\+\_\+t total\+Active\+Millis = 0}
+
+\Hypertarget{main_8cpp_ad33fa271f37e81639a7a32273d0e40db}\index{main.cpp@{main.cpp}!watch@{watch}}
+\index{watch@{watch}!main.cpp@{main.cpp}}
+\doxysubsubsection{\texorpdfstring{watch}{watch}}
+{\footnotesize\ttfamily \label{main_8cpp_ad33fa271f37e81639a7a32273d0e40db} 
+TTGOClass\texorpdfstring{$\ast$}{*} watch = nullptr}
+
+\Hypertarget{main_8cpp_aad926bec577eaa520c0567ee749b915c}\index{main.cpp@{main.cpp}!xBTTaskHandle@{xBTTaskHandle}}
+\index{xBTTaskHandle@{xBTTaskHandle}!main.cpp@{main.cpp}}
+\doxysubsubsection{\texorpdfstring{xBTTaskHandle}{xBTTaskHandle}}
+{\footnotesize\ttfamily \label{main_8cpp_aad926bec577eaa520c0567ee749b915c} 
+Task\+Handle\+\_\+t x\+BTTask\+Handle = NULL}
+
+\Hypertarget{main_8cpp_a49671fb32195a3158aa0f866cd6e5a2f}\index{main.cpp@{main.cpp}!xDisplayHikeStatusTaskHandle@{xDisplayHikeStatusTaskHandle}}
+\index{xDisplayHikeStatusTaskHandle@{xDisplayHikeStatusTaskHandle}!main.cpp@{main.cpp}}
+\doxysubsubsection{\texorpdfstring{xDisplayHikeStatusTaskHandle}{xDisplayHikeStatusTaskHandle}}
+{\footnotesize\ttfamily \label{main_8cpp_a49671fb32195a3158aa0f866cd6e5a2f} 
+Task\+Handle\+\_\+t x\+Display\+Hike\+Status\+Task\+Handle = NULL}
+
+\Hypertarget{main_8cpp_a5196e46875551b20115a92abaa99b86a}\index{main.cpp@{main.cpp}!xGNSSTaskHandle@{xGNSSTaskHandle}}
+\index{xGNSSTaskHandle@{xGNSSTaskHandle}!main.cpp@{main.cpp}}
+\doxysubsubsection{\texorpdfstring{xGNSSTaskHandle}{xGNSSTaskHandle}}
+{\footnotesize\ttfamily \label{main_8cpp_a5196e46875551b20115a92abaa99b86a} 
+Task\+Handle\+\_\+t x\+GNSSTask\+Handle = NULL}
+
+\Hypertarget{main_8cpp_a1b9d5005e266a5f95eb420f92aeebc8c}\index{main.cpp@{main.cpp}!xGPSQueue@{xGPSQueue}}
+\index{xGPSQueue@{xGPSQueue}!main.cpp@{main.cpp}}
+\doxysubsubsection{\texorpdfstring{xGPSQueue}{xGPSQueue}}
+{\footnotesize\ttfamily \label{main_8cpp_a1b9d5005e266a5f95eb420f92aeebc8c} 
+Queue\+Handle\+\_\+t x\+GPSQueue = NULL}
+
+\Hypertarget{main_8cpp_aab018e6d59064e014acb556c91cfff78}\index{main.cpp@{main.cpp}!xGPSTaskHandle@{xGPSTaskHandle}}
+\index{xGPSTaskHandle@{xGPSTaskHandle}!main.cpp@{main.cpp}}
+\doxysubsubsection{\texorpdfstring{xGPSTaskHandle}{xGPSTaskHandle}}
+{\footnotesize\ttfamily \label{main_8cpp_aab018e6d59064e014acb556c91cfff78} 
+Task\+Handle\+\_\+t x\+GPSTask\+Handle = NULL}
+
+\Hypertarget{main_8cpp_af360ac9a2fa36d1c2160ad5582d7e6e7}\index{main.cpp@{main.cpp}!xStepTaskHandle@{xStepTaskHandle}}
+\index{xStepTaskHandle@{xStepTaskHandle}!main.cpp@{main.cpp}}
+\doxysubsubsection{\texorpdfstring{xStepTaskHandle}{xStepTaskHandle}}
+{\footnotesize\ttfamily \label{main_8cpp_af360ac9a2fa36d1c2160ad5582d7e6e7} 
+Task\+Handle\+\_\+t x\+Step\+Task\+Handle = NULL}
+
+\Hypertarget{main_8cpp_aec64716069a12d2aca259332c463ff4e}\index{main.cpp@{main.cpp}!xStorageTaskHandle@{xStorageTaskHandle}}
+\index{xStorageTaskHandle@{xStorageTaskHandle}!main.cpp@{main.cpp}}
+\doxysubsubsection{\texorpdfstring{xStorageTaskHandle}{xStorageTaskHandle}}
+{\footnotesize\ttfamily \label{main_8cpp_aec64716069a12d2aca259332c463ff4e} 
+Task\+Handle\+\_\+t x\+Storage\+Task\+Handle = NULL}
+
+\Hypertarget{main_8cpp_aae8e1f821511d56eeade72a6069ec5d4}\index{main.cpp@{main.cpp}!xTFTMutex@{xTFTMutex}}
+\index{xTFTMutex@{xTFTMutex}!main.cpp@{main.cpp}}
+\doxysubsubsection{\texorpdfstring{xTFTMutex}{xTFTMutex}}
+{\footnotesize\ttfamily \label{main_8cpp_aae8e1f821511d56eeade72a6069ec5d4} 
+Semaphore\+Handle\+\_\+t x\+TFTMutex = NULL}
+

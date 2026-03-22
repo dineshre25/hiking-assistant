@@ -4,75 +4,33 @@
 #include "config.h"
 
 
-void drawStartButton() {
-    if (xSemaphoreTake(xTFTMutex, portMAX_DELAY) == pdTRUE) {
-        watch->tft->fillScreen(TFT_BLACK);
-        
-        // Aesthetic Rounded Button: Centered at x=120, y=170
-        // Width: 180 (from 30 to 210), Height: 60 (from 140 to 200)
-        watch->tft->fillRoundRect(30, 140, 180, 60, 15, TFT_GREEN);
-        
-        watch->tft->setTextColor(TFT_BLACK);
-        watch->tft->setTextDatum(MC_DATUM); // Center alignment
-        watch->tft->drawString("START HIKE", 120, 170, 4);
-        watch->tft->setTextDatum(TL_DATUM); // Reset alignment
-        
-        xSemaphoreGive(xTFTMutex);
-    }     
-}
+/**
+ * @brief Draws the start button.
+ */
+void drawStartButton();
 
-void drawActivityGUI() {
-    if (xSemaphoreTake(xTFTMutex, portMAX_DELAY) == pdTRUE) {
-        watch->tft->fillScreen(TFT_BLACK);
-        
-        // Draw PAUSE Button (Yellow) - Left Side
-        watch->tft->fillRect(20, 180, 90, 50, TFT_YELLOW); 
-        watch->tft->setTextColor(TFT_BLACK);
-        watch->tft->drawString("PAUSE", 35, 195, 2);
+/**
+ * @brief Draws the activity GUI.
+ */
+void drawActivityGUI();
 
-        // Draw STOP Button (Red) - Right Side
-        watch->tft->fillRect(130, 180, 90, 50, TFT_RED); 
-        watch->tft->setTextColor(TFT_WHITE);
-        watch->tft->drawString("STOP", 155, 195, 2);
+/**
+ * @brief Draws the paused GUI.
+ */
+void drawPausedGUI();
 
-        // Static Labels for Data
-        watch->tft->setTextColor(TFT_WHITE, TFT_BLACK);
-        watch->tft->drawString("ACTIVITY", 10, 30, 4);
-        xSemaphoreGive(xTFTMutex);
-    }
-}
+/**
+ * @brief Draws the session saved feedback.
+ */
+void drawFeedback();
 
-void drawPausedGUI() {
-    if (xSemaphoreTake(xTFTMutex, portMAX_DELAY) == pdTRUE) {
-        // Draw Paused Interface
-        watch->tft->fillScreen(TFT_BLACK);
-        watch->tft->setTextColor(TFT_YELLOW);
-        watch->tft->drawString("PAUSED", 70, 80, 4);
-                
-        // Draw a "RESUME" button
-        watch->tft->fillRect(40, 160, 160, 50, TFT_GREEN); 
-        watch->tft->setTextColor(TFT_BLACK);
-        watch->tft->drawString("RESUME", 85, 175, 2);
-        xSemaphoreGive(xTFTMutex);
-    }
-}
+/**
+ * @brief Draws the GPS status icon.
+ * @param x The x-coordinate.
+ * @param y The y-coordinate.
+ * @param color The color of the icon.
+ */
+void drawLocationIconSprite(int16_t x, int16_t y, uint16_t color);
 
-
-
-// Update your icon function to draw on the sprite instead of the tft
-void drawLocationIconSprite(int16_t x, int16_t y, uint16_t color) {
-    statusBar->fillCircle(x, y - 4, 5, color);
-    statusBar->fillCircle(x, y - 4, 2, TFT_DARKGREY);
-    statusBar->fillTriangle(x - 5, y - 4, x + 5, y - 4, x, y + 6, color);
-}
-
-void drawLocationIcon(int16_t x, int16_t y, uint16_t color) {
-    // Top circle
-    watch->tft->fillCircle(x, y - 4, 5, color);
-    // Hole in the middle
-    watch->tft->fillCircle(x, y - 4, 2, TFT_DARKGREY);
-    // Bottom triangle (the "point")
-    watch->tft->fillTriangle(x - 5, y - 4, x + 5, y - 4, x, y + 6, color);
-}
 
 #endif //_DISPLAY_H_

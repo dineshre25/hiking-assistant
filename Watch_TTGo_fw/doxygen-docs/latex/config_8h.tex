@@ -1,0 +1,312 @@
+\doxysection{src/\+config.h File Reference}
+\hypertarget{config_8h}{}\label{config_8h}\index{src/config.h@{src/config.h}}
+{\ttfamily \+\#include $<$Arduino.\+h$>$}\newline
+{\ttfamily \+\#include $<$Lily\+Go\+Watch.\+h$>$}\newline
+{\ttfamily \+\#include "{}Bluetooth\+Serial.\+h"{}}\newline
+{\ttfamily \+\#include $<$stdio.\+h$>$}\newline
+{\ttfamily \+\#include $<$stdlib.\+h$>$}\newline
+{\ttfamily \+\#include $<$cmath$>$}\newline
+{\ttfamily \+\#include "{}utils.\+h"{}}\newline
+{\ttfamily \+\#include "{}Session.\+h"{}}\newline
+\doxysubsubsection*{Macros}
+\begin{DoxyCompactItemize}
+\item 
+\+\#define \doxymbox{\hyperlink{config_8h_a97bb64373a377249dd027021ce49f3bc}{LILYGO\+\_\+\+WATCH\+\_\+2020\+\_\+\+V2}}
+\end{DoxyCompactItemize}
+\doxysubsubsection*{Enumerations}
+\begin{DoxyCompactItemize}
+\item 
+enum \doxymbox{\hyperlink{config_8h_aa51313be2faacb739a18fdeecefbac75}{System\+State}} \{ \doxymbox{\hyperlink{config_8h_aa51313be2faacb739a18fdeecefbac75afd6a0e4343048b10646dd2976cc5ad18}{IDLE}}
+, \doxymbox{\hyperlink{config_8h_aa51313be2faacb739a18fdeecefbac75a513cd14b983e140784dec087e81d3226}{START\+\_\+\+HIK}}
+, \doxymbox{\hyperlink{config_8h_aa51313be2faacb739a18fdeecefbac75a02f7e51b11b5a892fad427ed31bfbc27}{PAUSED\+\_\+\+HIK}}
+, \doxymbox{\hyperlink{config_8h_aa51313be2faacb739a18fdeecefbac75a6db3c33d44dea592101d4de6b62de7e2}{STOP\+\_\+\+HIK}}
+ \}
+\end{DoxyCompactItemize}
+\doxysubsubsection*{Variables}
+\begin{DoxyCompactItemize}
+\item 
+TTGOClass \texorpdfstring{$\ast$}{*} \doxymbox{\hyperlink{config_8h_ad33fa271f37e81639a7a32273d0e40db}{watch}}
+\item 
+TFT\+\_\+e\+SPI \texorpdfstring{$\ast$}{*} \doxymbox{\hyperlink{config_8h_ad4b71e124dca192cc08cf144e2a824de}{tft}}
+\item 
+BMA \texorpdfstring{$\ast$}{*} \doxymbox{\hyperlink{config_8h_a6172da94717c11665f281c297ac63942}{sensor}}
+\item 
+TFT\+\_\+e\+Sprite \texorpdfstring{$\ast$}{*} \doxymbox{\hyperlink{config_8h_ae82b02ff4bdd264246576277ffe30bbf}{status\+Bar}}
+\item 
+Bluetooth\+Serial \doxymbox{\hyperlink{config_8h_a1ea47e148eab76ef3fc8dc36ba58a9b1}{Serial\+BT}}
+\item 
+Tiny\+GPSPlus \texorpdfstring{$\ast$}{*} \doxymbox{\hyperlink{config_8h_a765f8a4a51d4fa63f1bc97b1a8d972f2}{gps}}
+\item 
+Hardware\+Serial \texorpdfstring{$\ast$}{*} \doxymbox{\hyperlink{config_8h_a4aff2a8616b3994b539a4d409f06dc6f}{GNSS}}
+\item 
+volatile \doxymbox{\hyperlink{config_8h_aa51313be2faacb739a18fdeecefbac75}{System\+State}} \doxymbox{\hyperlink{config_8h_a7112fb5de96886540bcd5e64351f0e09}{state}}
+\item 
+\doxymbox{\hyperlink{config_8h_aa51313be2faacb739a18fdeecefbac75}{System\+State}} \doxymbox{\hyperlink{config_8h_af524ffed3dce221748e3d349370e7e22}{last\+State}}
+\item 
+uint8\+\_\+t \doxymbox{\hyperlink{config_8h_a266eef8177edcf1b92532e7e77fa477f}{bt\+State}}
+\item 
+uint8\+\_\+t \doxymbox{\hyperlink{config_8h_a0345f0555c600f5d0df3dfec44d696d7}{gps\+Ready}}
+\item 
+volatile uint32\+\_\+t \doxymbox{\hyperlink{config_8h_ac4a6167e09cdee2008ec12657afc93f2}{gps\+Sats}}
+\item 
+volatile uint32\+\_\+t \doxymbox{\hyperlink{config_8h_aaade8d7cab2c2802704f06741ad37ade}{step}}
+\item 
+volatile float \doxymbox{\hyperlink{config_8h_a8bc5a38493deefd1cb00eb5f0a689875}{dist}}
+\item 
+uint32\+\_\+t \doxymbox{\hyperlink{config_8h_a1f9bc344f0447babf339ab9dd24b2e19}{last\+Activity\+Time}}
+\item 
+const uint32\+\_\+t \doxymbox{\hyperlink{config_8h_a05265f771a890669495e0216e08edda2}{screen\+Timeout}}
+\item 
+bool \doxymbox{\hyperlink{config_8h_a2ce6c012185286bbe21651c521d04fc6}{display\+Is\+On}}
+\item 
+uint32\+\_\+t \doxymbox{\hyperlink{config_8h_aff45e79ae152ae31973951a4ea5a900d}{total\+Active\+Millis}}
+\item 
+uint32\+\_\+t \doxymbox{\hyperlink{config_8h_ac553e94f04fdba7488bfa8d6240ff6e0}{last\+Resume\+Time}}
+\item 
+volatile bool \doxymbox{\hyperlink{config_8h_a1eff21d0d48068fefc875b843986e636}{irq\+Button}}
+\item 
+volatile bool \doxymbox{\hyperlink{config_8h_adec502ff31cd233321385b7dfdc5eb28}{step\+\_\+irq}}
+\item 
+Semaphore\+Handle\+\_\+t \doxymbox{\hyperlink{config_8h_aae8e1f821511d56eeade72a6069ec5d4}{x\+TFTMutex}}
+\item 
+Queue\+Handle\+\_\+t \doxymbox{\hyperlink{config_8h_a1b9d5005e266a5f95eb420f92aeebc8c}{x\+GPSQueue}}
+\item 
+Task\+Handle\+\_\+t \doxymbox{\hyperlink{config_8h_aab018e6d59064e014acb556c91cfff78}{x\+GPSTask\+Handle}}
+\item 
+Task\+Handle\+\_\+t \doxymbox{\hyperlink{config_8h_af360ac9a2fa36d1c2160ad5582d7e6e7}{x\+Step\+Task\+Handle}}
+\item 
+Task\+Handle\+\_\+t \doxymbox{\hyperlink{config_8h_aec64716069a12d2aca259332c463ff4e}{x\+Storage\+Task\+Handle}}
+\item 
+Task\+Handle\+\_\+t \doxymbox{\hyperlink{config_8h_a49671fb32195a3158aa0f866cd6e5a2f}{x\+Display\+Hike\+Status\+Task\+Handle}}
+\item 
+Task\+Handle\+\_\+t \doxymbox{\hyperlink{config_8h_a5196e46875551b20115a92abaa99b86a}{x\+GNSSTask\+Handle}}
+\item 
+Task\+Handle\+\_\+t \doxymbox{\hyperlink{config_8h_aad926bec577eaa520c0567ee749b915c}{x\+BTTask\+Handle}}
+\end{DoxyCompactItemize}
+
+
+\label{doc-define-members}
+\Hypertarget{config_8h_doc-define-members}
+\doxysubsection{Macro Definition Documentation}
+\Hypertarget{config_8h_a97bb64373a377249dd027021ce49f3bc}\index{config.h@{config.h}!LILYGO\_WATCH\_2020\_V2@{LILYGO\_WATCH\_2020\_V2}}
+\index{LILYGO\_WATCH\_2020\_V2@{LILYGO\_WATCH\_2020\_V2}!config.h@{config.h}}
+\doxysubsubsection{\texorpdfstring{LILYGO\_WATCH\_2020\_V2}{LILYGO\_WATCH\_2020\_V2}}
+{\footnotesize\ttfamily \label{config_8h_a97bb64373a377249dd027021ce49f3bc} 
+\+\#define LILYGO\+\_\+\+WATCH\+\_\+2020\+\_\+\+V2}
+
+
+
+\label{doc-enum-members}
+\Hypertarget{config_8h_doc-enum-members}
+\doxysubsection{Enumeration Type Documentation}
+\Hypertarget{config_8h_aa51313be2faacb739a18fdeecefbac75}\index{config.h@{config.h}!SystemState@{SystemState}}
+\index{SystemState@{SystemState}!config.h@{config.h}}
+\doxysubsubsection{\texorpdfstring{SystemState}{SystemState}}
+{\footnotesize\ttfamily \label{config_8h_aa51313be2faacb739a18fdeecefbac75} 
+enum \doxymbox{\hyperlink{config_8h_aa51313be2faacb739a18fdeecefbac75}{System\+State}}}
+
+\begin{DoxyEnumFields}[2]{Enumerator}
+\raisebox{\heightof{T}}[0pt][0pt]{\index{IDLE@{IDLE}!config.h@{config.h}}
+\index{config.h@{config.h}!IDLE@{IDLE}}
+}\Hypertarget{config_8h_aa51313be2faacb739a18fdeecefbac75afd6a0e4343048b10646dd2976cc5ad18}\label{config_8h_aa51313be2faacb739a18fdeecefbac75afd6a0e4343048b10646dd2976cc5ad18} 
+IDLE&\\
+\hline
+
+\raisebox{\heightof{T}}[0pt][0pt]{\index{START\_HIK@{START\_HIK}!config.h@{config.h}}
+\index{config.h@{config.h}!START\_HIK@{START\_HIK}}
+}\Hypertarget{config_8h_aa51313be2faacb739a18fdeecefbac75a513cd14b983e140784dec087e81d3226}\label{config_8h_aa51313be2faacb739a18fdeecefbac75a513cd14b983e140784dec087e81d3226} 
+START\+\_\+\+HIK&\\
+\hline
+
+\raisebox{\heightof{T}}[0pt][0pt]{\index{PAUSED\_HIK@{PAUSED\_HIK}!config.h@{config.h}}
+\index{config.h@{config.h}!PAUSED\_HIK@{PAUSED\_HIK}}
+}\Hypertarget{config_8h_aa51313be2faacb739a18fdeecefbac75a02f7e51b11b5a892fad427ed31bfbc27}\label{config_8h_aa51313be2faacb739a18fdeecefbac75a02f7e51b11b5a892fad427ed31bfbc27} 
+PAUSED\+\_\+\+HIK&\\
+\hline
+
+\raisebox{\heightof{T}}[0pt][0pt]{\index{STOP\_HIK@{STOP\_HIK}!config.h@{config.h}}
+\index{config.h@{config.h}!STOP\_HIK@{STOP\_HIK}}
+}\Hypertarget{config_8h_aa51313be2faacb739a18fdeecefbac75a6db3c33d44dea592101d4de6b62de7e2}\label{config_8h_aa51313be2faacb739a18fdeecefbac75a6db3c33d44dea592101d4de6b62de7e2} 
+STOP\+\_\+\+HIK&\\
+\hline
+
+\end{DoxyEnumFields}
+
+
+\label{doc-var-members}
+\Hypertarget{config_8h_doc-var-members}
+\doxysubsection{Variable Documentation}
+\Hypertarget{config_8h_a266eef8177edcf1b92532e7e77fa477f}\index{config.h@{config.h}!btState@{btState}}
+\index{btState@{btState}!config.h@{config.h}}
+\doxysubsubsection{\texorpdfstring{btState}{btState}}
+{\footnotesize\ttfamily \label{config_8h_a266eef8177edcf1b92532e7e77fa477f} 
+uint8\+\_\+t bt\+State\hspace{0.3cm}{\ttfamily [extern]}}
+
+\Hypertarget{config_8h_a2ce6c012185286bbe21651c521d04fc6}\index{config.h@{config.h}!displayIsOn@{displayIsOn}}
+\index{displayIsOn@{displayIsOn}!config.h@{config.h}}
+\doxysubsubsection{\texorpdfstring{displayIsOn}{displayIsOn}}
+{\footnotesize\ttfamily \label{config_8h_a2ce6c012185286bbe21651c521d04fc6} 
+bool display\+Is\+On\hspace{0.3cm}{\ttfamily [extern]}}
+
+\Hypertarget{config_8h_a8bc5a38493deefd1cb00eb5f0a689875}\index{config.h@{config.h}!dist@{dist}}
+\index{dist@{dist}!config.h@{config.h}}
+\doxysubsubsection{\texorpdfstring{dist}{dist}}
+{\footnotesize\ttfamily \label{config_8h_a8bc5a38493deefd1cb00eb5f0a689875} 
+volatile float dist\hspace{0.3cm}{\ttfamily [extern]}}
+
+\Hypertarget{config_8h_a4aff2a8616b3994b539a4d409f06dc6f}\index{config.h@{config.h}!GNSS@{GNSS}}
+\index{GNSS@{GNSS}!config.h@{config.h}}
+\doxysubsubsection{\texorpdfstring{GNSS}{GNSS}}
+{\footnotesize\ttfamily \label{config_8h_a4aff2a8616b3994b539a4d409f06dc6f} 
+Hardware\+Serial\texorpdfstring{$\ast$}{*} GNSS\hspace{0.3cm}{\ttfamily [extern]}}
+
+\Hypertarget{config_8h_a765f8a4a51d4fa63f1bc97b1a8d972f2}\index{config.h@{config.h}!gps@{gps}}
+\index{gps@{gps}!config.h@{config.h}}
+\doxysubsubsection{\texorpdfstring{gps}{gps}}
+{\footnotesize\ttfamily \label{config_8h_a765f8a4a51d4fa63f1bc97b1a8d972f2} 
+Tiny\+GPSPlus\texorpdfstring{$\ast$}{*} gps\hspace{0.3cm}{\ttfamily [extern]}}
+
+\Hypertarget{config_8h_a0345f0555c600f5d0df3dfec44d696d7}\index{config.h@{config.h}!gpsReady@{gpsReady}}
+\index{gpsReady@{gpsReady}!config.h@{config.h}}
+\doxysubsubsection{\texorpdfstring{gpsReady}{gpsReady}}
+{\footnotesize\ttfamily \label{config_8h_a0345f0555c600f5d0df3dfec44d696d7} 
+uint8\+\_\+t gps\+Ready\hspace{0.3cm}{\ttfamily [extern]}}
+
+\Hypertarget{config_8h_ac4a6167e09cdee2008ec12657afc93f2}\index{config.h@{config.h}!gpsSats@{gpsSats}}
+\index{gpsSats@{gpsSats}!config.h@{config.h}}
+\doxysubsubsection{\texorpdfstring{gpsSats}{gpsSats}}
+{\footnotesize\ttfamily \label{config_8h_ac4a6167e09cdee2008ec12657afc93f2} 
+volatile uint32\+\_\+t gps\+Sats\hspace{0.3cm}{\ttfamily [extern]}}
+
+\Hypertarget{config_8h_a1eff21d0d48068fefc875b843986e636}\index{config.h@{config.h}!irqButton@{irqButton}}
+\index{irqButton@{irqButton}!config.h@{config.h}}
+\doxysubsubsection{\texorpdfstring{irqButton}{irqButton}}
+{\footnotesize\ttfamily \label{config_8h_a1eff21d0d48068fefc875b843986e636} 
+volatile bool irq\+Button\hspace{0.3cm}{\ttfamily [extern]}}
+
+\Hypertarget{config_8h_a1f9bc344f0447babf339ab9dd24b2e19}\index{config.h@{config.h}!lastActivityTime@{lastActivityTime}}
+\index{lastActivityTime@{lastActivityTime}!config.h@{config.h}}
+\doxysubsubsection{\texorpdfstring{lastActivityTime}{lastActivityTime}}
+{\footnotesize\ttfamily \label{config_8h_a1f9bc344f0447babf339ab9dd24b2e19} 
+uint32\+\_\+t last\+Activity\+Time\hspace{0.3cm}{\ttfamily [extern]}}
+
+\Hypertarget{config_8h_ac553e94f04fdba7488bfa8d6240ff6e0}\index{config.h@{config.h}!lastResumeTime@{lastResumeTime}}
+\index{lastResumeTime@{lastResumeTime}!config.h@{config.h}}
+\doxysubsubsection{\texorpdfstring{lastResumeTime}{lastResumeTime}}
+{\footnotesize\ttfamily \label{config_8h_ac553e94f04fdba7488bfa8d6240ff6e0} 
+uint32\+\_\+t last\+Resume\+Time\hspace{0.3cm}{\ttfamily [extern]}}
+
+\Hypertarget{config_8h_af524ffed3dce221748e3d349370e7e22}\index{config.h@{config.h}!lastState@{lastState}}
+\index{lastState@{lastState}!config.h@{config.h}}
+\doxysubsubsection{\texorpdfstring{lastState}{lastState}}
+{\footnotesize\ttfamily \label{config_8h_af524ffed3dce221748e3d349370e7e22} 
+\doxymbox{\hyperlink{config_8h_aa51313be2faacb739a18fdeecefbac75}{System\+State}} last\+State\hspace{0.3cm}{\ttfamily [extern]}}
+
+\Hypertarget{config_8h_a05265f771a890669495e0216e08edda2}\index{config.h@{config.h}!screenTimeout@{screenTimeout}}
+\index{screenTimeout@{screenTimeout}!config.h@{config.h}}
+\doxysubsubsection{\texorpdfstring{screenTimeout}{screenTimeout}}
+{\footnotesize\ttfamily \label{config_8h_a05265f771a890669495e0216e08edda2} 
+const uint32\+\_\+t screen\+Timeout\hspace{0.3cm}{\ttfamily [extern]}}
+
+\Hypertarget{config_8h_a6172da94717c11665f281c297ac63942}\index{config.h@{config.h}!sensor@{sensor}}
+\index{sensor@{sensor}!config.h@{config.h}}
+\doxysubsubsection{\texorpdfstring{sensor}{sensor}}
+{\footnotesize\ttfamily \label{config_8h_a6172da94717c11665f281c297ac63942} 
+BMA\texorpdfstring{$\ast$}{*} sensor\hspace{0.3cm}{\ttfamily [extern]}}
+
+\Hypertarget{config_8h_a1ea47e148eab76ef3fc8dc36ba58a9b1}\index{config.h@{config.h}!SerialBT@{SerialBT}}
+\index{SerialBT@{SerialBT}!config.h@{config.h}}
+\doxysubsubsection{\texorpdfstring{SerialBT}{SerialBT}}
+{\footnotesize\ttfamily \label{config_8h_a1ea47e148eab76ef3fc8dc36ba58a9b1} 
+Bluetooth\+Serial Serial\+BT\hspace{0.3cm}{\ttfamily [extern]}}
+
+\Hypertarget{config_8h_a7112fb5de96886540bcd5e64351f0e09}\index{config.h@{config.h}!state@{state}}
+\index{state@{state}!config.h@{config.h}}
+\doxysubsubsection{\texorpdfstring{state}{state}}
+{\footnotesize\ttfamily \label{config_8h_a7112fb5de96886540bcd5e64351f0e09} 
+volatile \doxymbox{\hyperlink{config_8h_aa51313be2faacb739a18fdeecefbac75}{System\+State}} state\hspace{0.3cm}{\ttfamily [extern]}}
+
+\Hypertarget{config_8h_ae82b02ff4bdd264246576277ffe30bbf}\index{config.h@{config.h}!statusBar@{statusBar}}
+\index{statusBar@{statusBar}!config.h@{config.h}}
+\doxysubsubsection{\texorpdfstring{statusBar}{statusBar}}
+{\footnotesize\ttfamily \label{config_8h_ae82b02ff4bdd264246576277ffe30bbf} 
+TFT\+\_\+e\+Sprite\texorpdfstring{$\ast$}{*} status\+Bar\hspace{0.3cm}{\ttfamily [extern]}}
+
+\Hypertarget{config_8h_aaade8d7cab2c2802704f06741ad37ade}\index{config.h@{config.h}!step@{step}}
+\index{step@{step}!config.h@{config.h}}
+\doxysubsubsection{\texorpdfstring{step}{step}}
+{\footnotesize\ttfamily \label{config_8h_aaade8d7cab2c2802704f06741ad37ade} 
+volatile uint32\+\_\+t step\hspace{0.3cm}{\ttfamily [extern]}}
+
+\Hypertarget{config_8h_adec502ff31cd233321385b7dfdc5eb28}\index{config.h@{config.h}!step\_irq@{step\_irq}}
+\index{step\_irq@{step\_irq}!config.h@{config.h}}
+\doxysubsubsection{\texorpdfstring{step\_irq}{step\_irq}}
+{\footnotesize\ttfamily \label{config_8h_adec502ff31cd233321385b7dfdc5eb28} 
+volatile bool step\+\_\+irq\hspace{0.3cm}{\ttfamily [extern]}}
+
+\Hypertarget{config_8h_ad4b71e124dca192cc08cf144e2a824de}\index{config.h@{config.h}!tft@{tft}}
+\index{tft@{tft}!config.h@{config.h}}
+\doxysubsubsection{\texorpdfstring{tft}{tft}}
+{\footnotesize\ttfamily \label{config_8h_ad4b71e124dca192cc08cf144e2a824de} 
+TFT\+\_\+e\+SPI\texorpdfstring{$\ast$}{*} tft\hspace{0.3cm}{\ttfamily [extern]}}
+
+\Hypertarget{config_8h_aff45e79ae152ae31973951a4ea5a900d}\index{config.h@{config.h}!totalActiveMillis@{totalActiveMillis}}
+\index{totalActiveMillis@{totalActiveMillis}!config.h@{config.h}}
+\doxysubsubsection{\texorpdfstring{totalActiveMillis}{totalActiveMillis}}
+{\footnotesize\ttfamily \label{config_8h_aff45e79ae152ae31973951a4ea5a900d} 
+uint32\+\_\+t total\+Active\+Millis\hspace{0.3cm}{\ttfamily [extern]}}
+
+\Hypertarget{config_8h_ad33fa271f37e81639a7a32273d0e40db}\index{config.h@{config.h}!watch@{watch}}
+\index{watch@{watch}!config.h@{config.h}}
+\doxysubsubsection{\texorpdfstring{watch}{watch}}
+{\footnotesize\ttfamily \label{config_8h_ad33fa271f37e81639a7a32273d0e40db} 
+TTGOClass\texorpdfstring{$\ast$}{*} watch\hspace{0.3cm}{\ttfamily [extern]}}
+
+\Hypertarget{config_8h_aad926bec577eaa520c0567ee749b915c}\index{config.h@{config.h}!xBTTaskHandle@{xBTTaskHandle}}
+\index{xBTTaskHandle@{xBTTaskHandle}!config.h@{config.h}}
+\doxysubsubsection{\texorpdfstring{xBTTaskHandle}{xBTTaskHandle}}
+{\footnotesize\ttfamily \label{config_8h_aad926bec577eaa520c0567ee749b915c} 
+Task\+Handle\+\_\+t x\+BTTask\+Handle\hspace{0.3cm}{\ttfamily [extern]}}
+
+\Hypertarget{config_8h_a49671fb32195a3158aa0f866cd6e5a2f}\index{config.h@{config.h}!xDisplayHikeStatusTaskHandle@{xDisplayHikeStatusTaskHandle}}
+\index{xDisplayHikeStatusTaskHandle@{xDisplayHikeStatusTaskHandle}!config.h@{config.h}}
+\doxysubsubsection{\texorpdfstring{xDisplayHikeStatusTaskHandle}{xDisplayHikeStatusTaskHandle}}
+{\footnotesize\ttfamily \label{config_8h_a49671fb32195a3158aa0f866cd6e5a2f} 
+Task\+Handle\+\_\+t x\+Display\+Hike\+Status\+Task\+Handle\hspace{0.3cm}{\ttfamily [extern]}}
+
+\Hypertarget{config_8h_a5196e46875551b20115a92abaa99b86a}\index{config.h@{config.h}!xGNSSTaskHandle@{xGNSSTaskHandle}}
+\index{xGNSSTaskHandle@{xGNSSTaskHandle}!config.h@{config.h}}
+\doxysubsubsection{\texorpdfstring{xGNSSTaskHandle}{xGNSSTaskHandle}}
+{\footnotesize\ttfamily \label{config_8h_a5196e46875551b20115a92abaa99b86a} 
+Task\+Handle\+\_\+t x\+GNSSTask\+Handle\hspace{0.3cm}{\ttfamily [extern]}}
+
+\Hypertarget{config_8h_a1b9d5005e266a5f95eb420f92aeebc8c}\index{config.h@{config.h}!xGPSQueue@{xGPSQueue}}
+\index{xGPSQueue@{xGPSQueue}!config.h@{config.h}}
+\doxysubsubsection{\texorpdfstring{xGPSQueue}{xGPSQueue}}
+{\footnotesize\ttfamily \label{config_8h_a1b9d5005e266a5f95eb420f92aeebc8c} 
+Queue\+Handle\+\_\+t x\+GPSQueue\hspace{0.3cm}{\ttfamily [extern]}}
+
+\Hypertarget{config_8h_aab018e6d59064e014acb556c91cfff78}\index{config.h@{config.h}!xGPSTaskHandle@{xGPSTaskHandle}}
+\index{xGPSTaskHandle@{xGPSTaskHandle}!config.h@{config.h}}
+\doxysubsubsection{\texorpdfstring{xGPSTaskHandle}{xGPSTaskHandle}}
+{\footnotesize\ttfamily \label{config_8h_aab018e6d59064e014acb556c91cfff78} 
+Task\+Handle\+\_\+t x\+GPSTask\+Handle\hspace{0.3cm}{\ttfamily [extern]}}
+
+\Hypertarget{config_8h_af360ac9a2fa36d1c2160ad5582d7e6e7}\index{config.h@{config.h}!xStepTaskHandle@{xStepTaskHandle}}
+\index{xStepTaskHandle@{xStepTaskHandle}!config.h@{config.h}}
+\doxysubsubsection{\texorpdfstring{xStepTaskHandle}{xStepTaskHandle}}
+{\footnotesize\ttfamily \label{config_8h_af360ac9a2fa36d1c2160ad5582d7e6e7} 
+Task\+Handle\+\_\+t x\+Step\+Task\+Handle\hspace{0.3cm}{\ttfamily [extern]}}
+
+\Hypertarget{config_8h_aec64716069a12d2aca259332c463ff4e}\index{config.h@{config.h}!xStorageTaskHandle@{xStorageTaskHandle}}
+\index{xStorageTaskHandle@{xStorageTaskHandle}!config.h@{config.h}}
+\doxysubsubsection{\texorpdfstring{xStorageTaskHandle}{xStorageTaskHandle}}
+{\footnotesize\ttfamily \label{config_8h_aec64716069a12d2aca259332c463ff4e} 
+Task\+Handle\+\_\+t x\+Storage\+Task\+Handle\hspace{0.3cm}{\ttfamily [extern]}}
+
+\Hypertarget{config_8h_aae8e1f821511d56eeade72a6069ec5d4}\index{config.h@{config.h}!xTFTMutex@{xTFTMutex}}
+\index{xTFTMutex@{xTFTMutex}!config.h@{config.h}}
+\doxysubsubsection{\texorpdfstring{xTFTMutex}{xTFTMutex}}
+{\footnotesize\ttfamily \label{config_8h_aae8e1f821511d56eeade72a6069ec5d4} 
+Semaphore\+Handle\+\_\+t x\+TFTMutex\hspace{0.3cm}{\ttfamily [extern]}}
+
