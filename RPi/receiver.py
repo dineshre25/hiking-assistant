@@ -1,34 +1,36 @@
 import time
-import sqlite3
+import threading
 
-import hike
 import db
-import bt
+import bt2
+import json_proc
 
 hubdb = db.HubDatabase()
-hubbt = bt.HubBluetooth()
+hubbt = bt2.HubBluetooth()
 
-def process_sessions(sessions: list[hike.HikeSession]):
-    """Callback function to process sessions.
 
-    Calculates the calories for a hiking session.
-    Saves the session into the database.
-
-    Args:
-        sessions: list of `hike.HikeSession` objects to process
+def proc_loop():
+    """Periodically processes any files sitting in the queue directory
+    and saves complete sessions to the database.
+    Runs on its own thread so it never blocks the Bluetooth receiver.
     """
+    while True:
+        json_proc.run_processing_cycle()
+        time.sleep(5)
 
-    for s in sessions:
-        s.calc_kcal()
-        hubdb.save(s)
 
 def main():
     print("Starting Bluetooth receiver.")
+
+    t = threading.Thread(target=proc_loop, daemon=True)
+    t.start()
+    print("Queue processor started.")
+
     try:
         while True:
             hubbt.wait_for_connection()
-            hubbt.synchronize(callback=process_sessions)
-            
+            hubbt.synchronize()
+
     except KeyboardInterrupt:
         print("CTRL+C Pressed. Shutting down the server...")
 
@@ -37,6 +39,7 @@ def main():
         print(f"ERROR: {e}")
         hubbt.sock.close()
         raise e
+
 
 if __name__ == "__main__":
     main()
