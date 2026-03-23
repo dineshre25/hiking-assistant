@@ -3,9 +3,14 @@ import time
 import json
 import os
 
-WATCH_BT_MAC = 'XX:XX:XX:XX:XX:XX'
+WATCH_BT_MAC = '2C:BC:BB:AC:ED:CE'
+WATCH_NAME = "HikeWatchC"
 WATCH_BT_PORT = 1
 QUEUE_DIR = "/home/miniproject-a/Documents/esd-spring26_hiking-assistant/RPi/data/queue"
+
+# Must match BT_ACK_TIMEOUT_MS on the watch (5s)
+# We set ours slightly higher so we never timeout before the watch does
+RECV_TIMEOUT_S = 6
 
 class HubBluetooth:
     """Handles Bluetooth pairing and synchronization with the Watch.
@@ -19,37 +24,40 @@ class HubBluetooth:
     connected = False
     sock = None
 
+    """ Handshake should be c instead of v -  21/03/26 - JS"""
     def wait_for_connection(self):
-        """Synchronous function continuously trying to connect to the Watch by 1 sec intervals.
-        If a connection has been made, it sends the watch a `c` ASCII character as a confirmation.
         """
-        if not self.connected:
-            while True:
-                print("Waiting for connection...")
-                try:
-                    self.sock = bluetooth.BluetoothSocket(bluetooth.RFCOMM)
-                    self.sock.connect((WATCH_BT_MAC, WATCH_BT_PORT))
-                    self.sock.settimeout(2)
-                    self.connected = True
-                    self.sock.send(b'c')
-                    print("Connected to Watch!")
-                    break
-                except bluetooth.btcommon.BluetoothError:
-                    time.sleep(1)
-                except Exception as e:
-                    print(e)
-                    print("Hub: Error occurred while trying to connect to the Watch.")
+        Connects directly to Port 1 and performs the 'c' handshake.
+        """
+        while not self.connected:
+            print(f"Attempting to connect to {WATCH_BT_MAC} on Port 1...")
+            
+            try:
+                self.sock = bluetooth.BluetoothSocket(bluetooth.RFCOMM)
+                # Hardcoding Port 1 is safer for ESP32 SPP than find_service
+                self.sock.connect((WATCH_BT_MAC, 1)) 
+                self.sock.settimeout(5)
+                
+                self.sock.send(b'c')
+                self.connected = True
+                print("Handshake 'c' sent! Ready to sync.")
 
-            print("Hub: Established Bluetooth connection with Watch!")
-        else:
-            print("WARNING Hub: already connected via Bluetooth.")
+            except bluetooth.btcommon.BluetoothError as e:
+                # Error 111 (Connection Refused) hits here
+                print(f"Connection failed: {e}. Retrying in 2s...")
+                if self.sock:
+                    self.sock.close()
+                time.sleep(2)
+            except Exception as e:
+                print(f"Unexpected error: {e}")
+                if self.sock:
+                    self.sock.close()
+                time.sleep(2)
 
     def synchronize(self):
-        """Continuously receives newline-delimited JSON blobs from the Watch
-        and writes each one as a file to the queue directory.
-        Sends 'r' ACK to the Watch on each successful save.
-        Sends 'c' heartbeat if no data arrives (socket timeout).
-        Breaks and allows reconnection if the connection drops.
+        """
+        Receives JSON blobs and sends 'r' ACKs. 
+        Exits when the Watch closes the connection after a batch.
         """
         print("Listening for incoming files...")
         remainder = b''
@@ -58,28 +66,28 @@ class HubBluetooth:
             try:
                 chunk = self.sock.recv(32768)
                 if not chunk:
+                    print("Watch closed the connection (Batch complete).")
+                    self.connected = False
                     break
 
-                # Stitch with any leftover bytes from last recv, split on newline
                 messages, remainder = self._buffer_to_messages(chunk, remainder)
 
                 for msg in messages:
-                    success = self._save_to_queue(msg)
-                    if success:
-                        self.sock.send(b'r')  # ACK per SRS: watch only deletes after ACK
+                    if self._save_to_queue(msg):
+                        self.sock.send(b'r')  # Send ACK so watch deletes the file
+                        print("ACK 'r' sent.")
 
             except bluetooth.btcommon.BluetoothError as bt_err:
-                if bt_err.errno == 11:  # connection down
-                    print("Lost connection with the Watch.")
-                    self.connected = False
-                    self.sock.close()
-                    break
-                elif bt_err.errno is None:  # caused by socket.settimeout — send heartbeat
-                    self.sock.send(b'c')
-                    print("Heartbeat 'c' sent to Watch.")
-
+                print(f"Sync interrupted: {bt_err}")
+                self.connected = False
+                break
             except Exception as e:
                 print(f"Sync Error: {e}")
+                self.connected = False
+                break
+        
+        if self.sock:
+            self.sock.close()
 
     def _buffer_to_messages(self, chunk, remainder):
         """Stitches incoming chunk with any leftover bytes, splits on newline.
@@ -99,7 +107,6 @@ class HubBluetooth:
             return False
 
         try:
-            # Validate it's well-formed JSON — nothing more
             data = json.loads(msg_bytes.decode('utf-8'))
         except (json.JSONDecodeError, UnicodeDecodeError):
             print("Dropped a corrupted packet.")
@@ -108,7 +115,6 @@ class HubBluetooth:
         try:
             ts = int(time.time() * 1000)
             sid = data.get('session_id', 'unknown')
-            # Let json_proc.py figure out type from contents — just timestamp it
             filename = f"sid{sid}_{ts}.json"
             path = os.path.join(QUEUE_DIR, filename)
             with open(path, 'w') as f:

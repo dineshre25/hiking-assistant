@@ -64,7 +64,4 @@ def save_complete_session(sid):
     hubdb.save(s)
     print(f"✅ Session {sid} fully merged and saved to DB.")
 
-def calculate_dist(coords):
-    # Basic logic: You can add Haversine here later
-    # For now, returning a placeholder or 0.0
-    return len(coords) * 0.01
+

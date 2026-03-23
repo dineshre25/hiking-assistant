@@ -2,7 +2,7 @@ import time
 import threading
 
 import db
-import bt2
+import bt
 import json_proc
 
 hubdb = db.HubDatabase()
