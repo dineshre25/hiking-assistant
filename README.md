@@ -22,12 +22,17 @@ Based on the T-Watch 2020 V2 architecture:
 * **PlatformIO** (VS Code extension).
 * **Important:** Clone the project into a short path (e.g., `C:\projects\`) to avoid Windows path length limits (`MAX_PATH`) during compilation.
 
-### 2. Installation
+### 2. Cloning the Repository
+```sh
+git clone https://version.aalto.fi/gitlab/vug1/esd-spring26_hiking-assistant.git
+```
+
+### 3. Installation
 1. Open the `Watch_TTGo_fw` folder in PlatformIO.
 2. Connect your T-Watch 2020 V2 via USB.
 3. Use the **Upload** button to flash the firmware.
 
-### 3. Usage Instructions
+### 4. Usage Instructions
 * **Wake/Sleep:** Press the side button (PEK) or tap the screen to toggle the display.
 * **Start Hiking:** From the **IDLE** screen, tap the green "START HIKE" button.
 * **Pause/Stop:** Use the on-screen buttons during an active session to manage your hike.
