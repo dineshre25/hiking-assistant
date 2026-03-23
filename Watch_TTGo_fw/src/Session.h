@@ -51,7 +51,13 @@ public:
     /**
      * @brief Loads the last session ID from flash.
      */
-    static void loadLastSessionId();    
+    static void loadLastSessionId();
+
+    /**
+     * @brief Calculates the current storage usage percentage.
+     * @return The percentage of used storage (0.0 to 100.0).
+     */
+    static float getStorageUsage();
 };
 
 #endif //_SESSION_H_

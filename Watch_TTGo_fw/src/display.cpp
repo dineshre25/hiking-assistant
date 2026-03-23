@@ -14,6 +14,22 @@ void drawStartButton() {
     }     
 }
 
+void drawStorageFull(){
+    if(xSemaphoreTake(xTFTMutex, portMAX_DELAY) == pdTRUE){
+        watch->tft->fillScreen(TFT_BLACK);
+        watch->tft->fillRoundRect(30, 140, 180, 60, 10, TFT_DARKGREY);
+        watch->tft->setTextColor(TFT_WHITE);
+        watch->tft->setTextDatum(MC_DATUM);
+        watch->tft->drawString("STORAGE FULL", 120, 170, 4);
+        watch->tft->setTextColor(TFT_RED);
+        watch->tft->drawString("Sync with RPi", 120, 100, 4);
+        watch->tft->drawString("to clear space", 120, 125, 2);
+        watch->tft->setTextDatum(TL_DATUM); // Reset 
+        xSemaphoreGive(xTFTMutex);
+    }
+    
+}
+
 void drawActivityGUI() {
     if (xSemaphoreTake(xTFTMutex, portMAX_DELAY) == pdTRUE) {
         watch->tft->fillScreen(TFT_BLACK);

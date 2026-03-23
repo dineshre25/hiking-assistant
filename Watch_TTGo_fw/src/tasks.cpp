@@ -96,6 +96,15 @@ void vStorageTask(void *pvParameters) {
         vTaskDelay(pdMS_TO_TICKS(500)); 
         if (xQueueReceive(xGPSQueue, &dataPoint, portMAX_DELAY) == pdPASS) {
 
+            float usage = Session::getStorageUsage();
+
+            // CRITICAL: 100% Full - Emergency Stop
+            if (usage >= 98.0f) {
+                state = STOP_HIK; 
+                Serial.println("!!! STORAGE FULL - EMERGENCY STOP !!!");
+                continue; 
+            }
+
             if (dataPoint.id != last_processed_id) {
                 snprintf(buffer, sizeof(buffer),
                          "  {\"lat\": %.6f, \"lon\": %.6f, \"timestamp\": \"%s\"}",
