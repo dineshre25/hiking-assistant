@@ -3,7 +3,8 @@ import time
 import json
 import os
 
-WATCH_BT_MAC = '2C:BC:BB:AC:ED:CE'
+#WATCH_BT_MAC = '2C:BC:BB:AC:ED:CE' #V3
+WATCH_BT_MAC = '44:17:93:88:D1:C6' #V2
 WATCH_NAME = "HikeWatchC"
 WATCH_BT_PORT = 1
 QUEUE_DIR = "/home/miniproject-a/Documents/esd-spring26_hiking-assistant/RPi/data/queue"
@@ -44,10 +45,10 @@ class HubBluetooth:
 
             except bluetooth.btcommon.BluetoothError as e:
                 # Error 111 (Connection Refused) hits here
-                print(f"Connection failed: {e}. Retrying in 3s...")
+                print(f"Connection failed: {e}. Retrying in 2s...")
                 if self.sock:
                     self.sock.close()
-                time.sleep(3)
+                time.sleep(2)
             except Exception as e:
                 print(f"Unexpected error: {e}")
                 if self.sock:
