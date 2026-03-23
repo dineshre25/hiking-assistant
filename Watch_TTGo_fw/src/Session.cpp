@@ -54,3 +54,10 @@ void Session::loadLastSessionId() {
         Serial.println("No previous ID found, starting at 0");
     }
 }
+
+float Session::getStorageUsage() {
+    size_t total = LITTLEFS.totalBytes();
+    size_t used = LITTLEFS.usedBytes();
+    if (total == 0) return 0.0;
+    return ((float)used / (float)total) * 100.0f;
+}

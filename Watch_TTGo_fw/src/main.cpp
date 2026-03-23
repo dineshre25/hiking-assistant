@@ -49,7 +49,7 @@ TaskHandle_t xBTTaskHandle = NULL;
 // ==========================================
 void setup()
 {
-    Serial.begin(115200);
+    //Serial.begin(115200);
     watch = TTGOClass::getWatch();
     watch->begin();
     watch->openBL();
@@ -129,7 +129,11 @@ void loop()
     // FSM
     switch (state)
     {
-    case IDLE:
+    /* 
+    IDLE and SYNC are implemented on the same case since SYNC process 
+    is handled by creating RTOS task to avoid code redundancy. 
+    */
+    case IDLE: 
     {
         if(lastState!=state){
             lastState=state;
@@ -147,21 +151,29 @@ void loop()
             if (watch->getTouch(x, y)) {
                 lastActivityTime = millis();
                 if (x >= 30 && x <= 210 && y >= 140 && y <= 200) {
+
                     state = START_HIK; // Transition the FSM
                     while(watch->getTouch(x,y)){
                         vTaskDelay(pdMS_TO_TICKS(20));
                     }
-                    StopBTTask();
-                    /* Hiking session initalisation */
-                    current_session=Session();
-                    auto now = watch->rtc->getDateTime();
-                    char startTs[25];
-                    snprintf(startTs, sizeof(startTs), "%04d-%02d-%02d %02d:%02d:%02d",
-                             now.year, now.month, now.day, now.hour, now.minute, now.second);
-                    current_session.startNewSession(startTs);
-                    step = 0;
-                    dist = 0.0;
-                    totalActiveMillis = 0;
+                    float usage = Session::getStorageUsage();
+                    if(usage >= 98.0f){
+                        drawStorageFull();
+                        vTaskDelay(pdMS_TO_TICKS(10000));
+                        drawStartButton();
+                    }else {
+                        StopBTTask();
+                        /* Hiking session initalisation */
+                        current_session=Session();
+                        auto now = watch->rtc->getDateTime();
+                        char startTs[25];
+                        snprintf(startTs, sizeof(startTs), "%04d-%02d-%02d %02d:%02d:%02d",
+                                now.year, now.month, now.day, now.hour, now.minute, now.second);
+                        current_session.startNewSession(startTs);
+                        step = 0;
+                        dist = 0.0;
+                        totalActiveMillis = 0;
+                    }
                 }
             }
         }
@@ -182,7 +194,6 @@ void loop()
                 lastActivityTime = millis();
                 if (x >= 20 && x <= 110 && y >= 180 && y <= 230) {
                     state = PAUSED_HIK; // Switch State
-                    killHikTasks();
                     while(watch->getTouch(x,y)){
                         vTaskDelay(pdMS_TO_TICKS(20));
                     }
@@ -190,7 +201,6 @@ void loop()
                 // Check STOP Button (130, 180 to 220, 230)
                 else if (x >= 130 && x <= 220 && y >= 180 && y <= 230) {
                     state = STOP_HIK; // Switch State
-                    killHikTasks();
                     while(watch->getTouch(x,y)){
                         vTaskDelay(pdMS_TO_TICKS(20));
                     }
@@ -203,6 +213,7 @@ void loop()
     {
         if(lastState != state){
             lastState = state;
+            killHikTasks();
             totalActiveMillis += (millis() - lastResumeTime);
             drawPausedGUI();
         }

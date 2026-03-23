@@ -10,6 +10,11 @@
 void drawStartButton();
 
 /**
+ * @brief Draws the storage full feedback.
+ */
+void drawStorageFull();
+
+/**
  * @brief Draws the activity GUI.
  */
 void drawActivityGUI();
