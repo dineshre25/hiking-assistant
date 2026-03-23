@@ -220,19 +220,22 @@ void vStatusTask(void *pvParameters) {
 
 void xBTTask(void *pvParameters) {
     for (;;) {
-        vTaskDelay(pdMS_TO_TICKS(10000));
+        vTaskDelay(pdMS_TO_TICKS(30000));
         
         SerialBT.begin("HikeWatchC");
         btState=1;
+        Serial.printf("Start advertising \n");
 
         uint32_t start = millis();
-        while (millis() - start < 15000) {
+        while (millis() - start < 5000) {
 
             if(bt_check_handshake()){
+                Serial.printf("Connected \n");
                 btState=2;
                 bt_sync_all("/");
                 vTaskDelay(pdMS_TO_TICKS(2000));
                 SerialBT.disconnect();
+                Serial.printf("Sync done \n");
                 SerialBT.end();
                 btState=0;
                 vTaskSuspend(xBTTaskHandle);
@@ -242,6 +245,7 @@ void xBTTask(void *pvParameters) {
         SerialBT.disconnect();
         SerialBT.end();
         btState=0;
+        Serial.printf("BT Off \n");
     }
 }
 

@@ -49,7 +49,7 @@ TaskHandle_t xBTTaskHandle = NULL;
 // ==========================================
 void setup()
 {
-    Serial.begin(115200);
+    //Serial.begin(115200);
     watch = TTGOClass::getWatch();
     watch->begin();
     watch->openBL();

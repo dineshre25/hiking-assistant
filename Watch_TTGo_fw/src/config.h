@@ -1,6 +1,18 @@
 #ifndef _CONFIG_H_
 #define _CONFIG_H_
 
+#define ENABLE_DEBUG 0  // Set to 1 to see logs, 0 for maximum hiking performance
+
+#if ENABLE_DEBUG
+  #define LOG_PRINTF(...) Serial.printf(__VA_ARGS__)
+  #define LOG_LN(x)       Serial.println(x)
+  #define LOG_P(x)        Serial.print(x)
+#else
+  #define LOG_PRINTF(...) // Automatically deleted by compiler
+  #define LOG_LN(x)       
+  #define LOG_P(x)        
+#endif
+
 #include <Arduino.h>
 
 // => Hardware select
